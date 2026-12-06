@@ -1,5 +1,5 @@
 site_name: Gopcorn Docs
-site_url: https://gopcorn.github.io/docs/
+site_url: https://gopcorn.github.io/
 theme:
   name: material
 nav:

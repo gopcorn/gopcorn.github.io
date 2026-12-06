@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ .Title }} | {{ .Site.Title }}</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 720px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            line-height: 1.6;
+        }
+
+        nav {
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        nav a {
+            margin-right: 1rem;
+            text-decoration: none;
+            color: #0969da;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <a href="{{ "" | relURL }}">Home</a>
+        <a href="{{ " getting-started/" | relURL }}">Getting Started</a>
+    </nav>
+    <main>
+        {{ block "main" . }}{{ end }}
+    </main>
+</body>
+
+</html>
