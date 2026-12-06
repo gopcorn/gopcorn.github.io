@@ -1,0 +1,7 @@
+site_name: Gopcorn Docs
+site_url: https://gopcorn.github.io/docs/
+theme:
+  name: material
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
