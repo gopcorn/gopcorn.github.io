@@ -1,5 +1,3 @@
-# GopCorn Kernel Documentation
+#  Getting Started
 
-> v 0.1.x
 
-> [rapando](https://github.com/rapando)
