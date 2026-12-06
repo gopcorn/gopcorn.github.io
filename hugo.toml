@@ -1,7 +1,16 @@
-site_name: Gopcorn Docs
-site_url: https://gopcorn.github.io/
-theme:
-  name: material
-nav:
-  - Home: index.md
-  - Getting started: getting-started.md
+baseURL = "https://gopcorn.github.io/"
+languageCode = "en-us"
+title = "Gopcorn Docs"
+
+[params]
+  description = "Documentation for Gopcorn"
+
+[[menu.main]]
+  name = "Home"
+  pageRef = "/"
+  weight = 10
+
+[[menu.main]]
+  name = "Getting started"
+  pageRef = "/getting-started/"
+  weight = 20
