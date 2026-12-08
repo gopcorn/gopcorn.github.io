@@ -1,0 +1,150 @@
+---
+title: "Guide 1: one feature"
+weight: 1
+type: docs
+---
+
+<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
+
+In this guide, you make one feature, `counter`. It counts hits for each name. It uses the store of the kernel, so the same code works on memory, SQLite, Postgres or MongoDB.
+
+**Before you start:** make a project. See the [Quick start](/getting-started/).
+
+## Step 1: Write the feature
+
+1. Make the feature and add it to `cmd/server/main.go`:
+
+   ```sh
+   kernelctl new feature counter
+   ```
+
+2. Replace the contents of `features/counter/counter.go` with this code:
+
+   ```go
+   package counter
+
+   import (
+   	"context"
+   	"errors"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   type Feature struct{}
+
+   func (Feature) Name() string { return "counter" }
+
+   type Count struct {
+   	N int `json:"n"`
+   }
+
+   type hitReq struct {
+   	Name string `json:"name"`
+   }
+
+   func (Feature) Init(h sdk.Host) error {
+   	h.Handle(sdk.Op{
+   		Name:     "hit",
+   		Access:   sdk.Public,
+   		Request:  hitReq{},
+   		Response: Count{},
+   		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in hitReq) (Count, error) {
+   			if in.Name == "" {
+   				return Count{}, sdk.Err(400, "bad_request", "name is required")
+   			}
+   			var out Count
+   			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
+   				cur, err := sdk.GetJSON[Count](ctx, tx, "count:"+in.Name)
+   				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+   					return err
+   				}
+   				cur.N++
+   				out = cur
+   				return sdk.PutJSON(ctx, tx, "count:"+in.Name, cur)
+   			})
+   			return out, err
+   		}),
+   	})
+   	return nil
+   }
+   ```
+
+Important points in this code:
+
+- `Access: sdk.Public` lets all callers use the operation. `sdk.User` needs a signed-in user. `sdk.Admin` needs an operator. If you do not set `Access`, all callers get 403.
+- For a finer rule, add `Requires: []string{"counter:reset"}`. Then the caller must also hold that scope. A caller without it gets 403 `missing_scope`. See [Scopes](/reference/write-a-feature/#scopes).
+- `sdk.JSON` decodes the body, calls your function and encodes the answer. `sdk.Err(400, ...)` becomes an error response with that status.
+- `InTx` writes all changes or no changes. A missing key returns `sdk.ErrNotFound`.
+- The handler gets a context. The kernel cancels the context when the timeout ends. Give the context to all calls that can wait.
+
+## Step 2: Run it
+
+1. Start the server:
+
+   ```sh
+   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   ```
+
+2. In a second terminal, call the operation two times:
+
+   ```sh
+   curl -XPOST localhost:8080/v1/counter/hit -d '{"name":"home"}'
+   curl -XPOST localhost:8080/v1/counter/hit -d '{"name":"home"}'
+   ```
+
+   Result: the first call returns `{"n":1}`. The second call returns `{"n":2}`.
+
+3. Switch the feature off:
+
+   ```sh
+   KERNEL_ADMIN_TOKEN=change-me-please-0123 kernelctl features off counter
+   ```
+
+   Result: the next call returns 503 `feature_disabled`.
+
+This server has no sign-in config, so all callers are anonymous. That is correct for a `Public` operation. Guide 2 adds sign-in.
+
+## Step 3: Test it
+
+You can test the feature without a database. The test uses a kernel in memory.
+
+1. Replace the contents of `features/counter/counter_test.go` with this code:
+
+   ```go
+   package counter
+
+   import (
+   	"context"
+   	"strings"
+   	"testing"
+   	"time"
+
+   	"github.com/gopcorn/kernel/kernel"
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   func TestHitCounts(t *testing.T) {
+   	k := kernel.New(kernel.WithTimeout(time.Second))
+   	if err := k.Use(Feature{}); err != nil {
+   		t.Fatal(err)
+   	}
+   	if err := k.Start(); err != nil {
+   		t.Fatal(err)
+   	}
+   	hit := func() sdk.Response {
+   		return k.Dispatch(context.Background(), sdk.Request{Feature: "counter", Op: "hit", Body: []byte(`{"name":"home"}`)})
+   	}
+   	hit()
+   	if r := hit(); r.Status != 200 || !strings.Contains(string(r.Body), `"n":2`) {
+   		t.Fatalf("got %d %s", r.Status, r.Body)
+   	}
+   }
+   ```
+
+2. Run the tests:
+
+   ```sh
+   go test -race ./...
+   ```
+
+The data stays in memory until you give the kernel a storage. Guide 3 shows how.

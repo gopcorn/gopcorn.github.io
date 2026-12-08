@@ -1,0 +1,343 @@
+---
+title: "Guide 3: a project with services"
+weight: 3
+type: docs
+---
+
+<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
+
+In this guide, three features talk to each other only through the kernel. They use Postgres, Redis and Kafka, but they do not import any of them.
+
+```
+                    client
+                      |
+                      v  HTTP (:8080)
+        +------------------------------+
+        |            kernel            |---- Postgres (store, outbox)
+        |  auth, limits, flags, audit  |---- Redis    (cache)
+        +------------------------------+---- Kafka    (events)
+            ^        ^        ^
+            | Unix socket (gRPC)
+        +------------------------------+
+        |        features process      |
+        |  wallet   orders   notifier  |
+        +------------------------------+
+```
+
+The features process has no database passwords and no broker addresses. It asks the kernel to store, cache and publish. The kernel has the credentials. The kernel gives each feature its own scope: its own schema or database, and its own cache key prefix.
+
+| Feature | What it does | What it uses |
+| --- | --- | --- |
+| `wallet` | Keeps the balances. `credit` is for staff. `debit` is `Internal`, so only other features can call it. | Store |
+| `orders` | Takes an order. It charges the wallet, saves the order, puts the latest order of the user in the cache and publishes `order.placed`. | Store, cache (Redis), bus (Kafka), a call to `wallet` |
+| `notifier` | Reacts to `order.placed`. No client calls it. | Bus, store |
+
+**Before you start:** do Guide 2. This guide uses the sign-in files from Guide 2, Step 6.
+
+## Step 1: Write the features
+
+The wallet:
+
+```go
+// Package wallet keeps balances. Its debit operation is Internal: only other
+// features can call it. An outside caller cannot.
+package wallet
+
+import (
+	"context"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type Feature struct{}
+
+func (Feature) Name() string { return "wallet" }
+
+type balance struct {
+	Amount int64 `json:"amount"`
+}
+type DebitReq struct {
+	User   string `json:"user"`
+	Amount int64  `json:"amount"`
+}
+type DebitResp struct {
+	Left int64 `json:"left"`
+}
+type creditReq struct {
+	User   string `json:"user"`
+	Amount int64  `json:"amount"`
+}
+
+func (Feature) Init(h sdk.Host) error {
+	h.Handle(sdk.Op{
+		Name:   "credit",
+		Access: sdk.Admin, // staff add money to a wallet
+		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in creditReq) (balance, error) {
+			var out balance
+			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
+				b, err := sdk.GetJSON[balance](ctx, tx, "bal:"+in.User)
+				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+					return err
+				}
+				b.Amount += in.Amount
+				out = b
+				return sdk.PutJSON(ctx, tx, "bal:"+in.User, b)
+			})
+			return out, err
+		}),
+	})
+	h.Handle(sdk.Op{
+		Name:   "debit",
+		Access: sdk.Internal,
+		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in DebitReq) (DebitResp, error) {
+			var out DebitResp
+			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
+				b, err := sdk.GetJSON[balance](ctx, tx, "bal:"+in.User)
+				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+					return err
+				}
+				if b.Amount < in.Amount {
+					return sdk.Err(409, "insufficient_funds", "balance too low")
+				}
+				b.Amount -= in.Amount
+				out = DebitResp{Left: b.Amount}
+				return sdk.PutJSON(ctx, tx, "bal:"+in.User, b)
+			})
+			return out, err
+		}),
+	})
+	return nil
+}
+```
+
+The orders feature calls the wallet with `sdk.CallJSON`. The call goes back through the kernel, so flags, timeouts, limits and the circuit breaker apply to it. The key `"debit:"+in.ID` goes to the wallet as the idempotency key of the call.
+
+> **NOTE:** This wallet does not use the idempotency key. A real wallet must store the key with the debit and ignore repeats.
+
+```go
+// Package orders takes an order. It charges the wallet, saves the order,
+// keeps it in the cache and publishes it on the bus.
+package orders
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/acme/shop/wallet"
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type Feature struct{}
+
+func (Feature) Name() string { return "orders" }
+
+type PlaceReq struct {
+	ID    string `json:"id"`
+	Item  string `json:"item"`
+	Price int64  `json:"price"`
+}
+type Order struct {
+	ID    string `json:"id"`
+	User  string `json:"user"`
+	Item  string `json:"item"`
+	Price int64  `json:"price"`
+}
+
+func (Feature) Init(h sdk.Host) error {
+	h.Keys(sdk.KeySpace{Name: "recent", TTL: 10 * time.Minute}) // in Redis when the kernel has REDIS_URL
+
+	h.Handle(sdk.Op{
+		Name:   "place",
+		Access: sdk.User,
+		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in PlaceReq) (Order, error) {
+			if in.ID == "" || in.Price <= 0 {
+				return Order{}, sdk.Err(400, "bad_request", "id and a positive price are required")
+			}
+			// A call to another feature, through the kernel. Flags, timeouts,
+			// limits and the circuit breaker apply to it.
+			if _, err := sdk.CallJSON[wallet.DebitReq, wallet.DebitResp](ctx, h,
+				"wallet", "debit", "debit:"+in.ID, wallet.DebitReq{User: r.Caller.Subject, Amount: in.Price}); err != nil {
+				return Order{}, err
+			}
+			o := Order{ID: in.ID, User: r.Caller.Subject, Item: in.Item, Price: in.Price}
+			if err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
+				return sdk.PutJSON(ctx, tx, "order:"+o.ID, o)
+			}); err != nil {
+				return Order{}, err
+			}
+			body, _ := json.Marshal(o)
+			_ = h.Key("recent").Set(ctx, o.User, body)
+			if err := h.Bus().Publish(ctx, sdk.Event{Topic: "order.placed", Payload: body}); err != nil {
+				return Order{}, err
+			}
+			return o, nil
+		}),
+	})
+	h.Handle(sdk.Op{
+		Name:   "recent",
+		Access: sdk.User,
+		Handle: func(ctx context.Context, r sdk.Request) sdk.Response {
+			v, ok, err := h.Key("recent").Get(ctx, r.Caller.Subject)
+			if err != nil {
+				return sdk.Fail(500, "internal", err.Error())
+			}
+			if !ok {
+				return sdk.Fail(404, "not_found", "no recent order")
+			}
+			return sdk.Response{Status: 200, Body: v}
+		},
+	})
+	return nil
+}
+```
+
+The notifier:
+
+```go
+// Package notifier reacts to events. It never calls another feature.
+package notifier
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/acme/shop/orders"
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type Feature struct{}
+
+func (Feature) Name() string { return "notifier" }
+
+func (Feature) Init(h sdk.Host) error {
+	// Delivery is at least once. The order ID makes a second run do nothing.
+	h.Bus().Subscribe("order.placed", func(ctx context.Context, e sdk.Event) error {
+		var o orders.Order
+		if err := json.Unmarshal(e.Payload, &o); err != nil {
+			return nil // a bad event can never succeed, so do not retry it
+		}
+		return h.Store().Put(ctx, "sent:"+o.ID, []byte(o.User))
+	})
+	return nil
+}
+```
+
+## Step 2: Write one `main` for the features process
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/acme/shop/notifier"
+	"github.com/acme/shop/orders"
+	"github.com/acme/shop/wallet"
+	"github.com/gopcorn/kernel/client"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	err := client.Run(ctx, client.Config{
+		KernelSocket: os.Getenv("KERNEL_SOCKET"),
+		OwnSocket:    os.Getenv("FEATURES_SOCKET"),
+	}, wallet.Feature{}, orders.Feature{}, notifier.Feature{})
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Step 3: Run the kernel with your services
+
+The ready-made kernel reads all of its settings from the environment. Postgres is the default for production. With Postgres, events go through the outbox. See [section 6](/reference/storage/).
+
+1. Start the services. To start them on your computer, run `make dev-up` in a checkout of the kernel repository. The command shows the variables to export. Or use your own services.
+
+2. Copy `auth.yaml` and `api-keys.yaml` from Guide 2 into the directory where you start the kernel.
+
+3. Set the environment:
+
+   ```sh
+   export DATABASE_URL=postgres://postgres:pw@localhost:5432/postgres   # store, migrations, outbox
+   export REDIS_URL=redis://localhost:6379                              # cache
+   export KAFKA_BROKERS=localhost:9092                                  # events (or RABBITMQ_URL, NATS_URL)
+   export KERNEL_ADMIN_TOKEN=change-me-please-0123
+   export KERNEL_AUTH_CONFIG=$PWD/auth.yaml                             # sign-in from Guide 2
+   ```
+
+4. Start the kernel first. `-expect 3` is the number of features that connect:
+
+   ```sh
+   ./kernel -addr :8080 -socket /run/kernel/kernel.sock -expect 3 -wait 30s &
+   ```
+
+5. Start the features process:
+
+   ```sh
+   KERNEL_SOCKET=/run/kernel/kernel.sock FEATURES_SOCKET=/run/kernel/features.sock go run ./cmd/features
+   ```
+
+   Result: `GET /readyz` answers 200 after the three features connect.
+
+> **CAUTION:** If the kernel restarts, restart the features process after it.
+
+## Step 4: Use it
+
+Use the keys from Guide 2. The staff key is an operator, so it can call `wallet.credit`, which needs `Admin`.
+
+```sh
+# Staff add money to the wallet of Alice.
+curl -XPOST localhost:8080/v1/wallet/credit -H "X-Api-Key: $STAFF_KEY" -d '{"user":"alice","amount":20}'
+
+# Alice orders. The kernel charges her wallet, stores the order, caches it and publishes the event.
+curl -XPOST localhost:8080/v1/orders/place -H "X-Api-Key: $ALICE_KEY" \
+     -d '{"id":"o1","item":"book","price":5}'
+curl -XPOST localhost:8080/v1/orders/recent -H "X-Api-Key: $ALICE_KEY"
+
+# An outside caller cannot call an Internal operation.
+curl -XPOST localhost:8080/v1/wallet/debit -H "X-Api-Key: $ALICE_KEY" -d '{}'    # 404 unknown_op
+```
+
+An order with too little money returns `409 insufficient_funds` from the wallet.
+
+## What the kernel guarantees
+
+| Situation | What happens |
+| --- | --- |
+| The wallet is switched off | `place` fails with `503 feature_disabled` from the wallet. Nothing is saved. |
+| The wallet fails again and again | Its circuit opens (`503 circuit_open`), so orders stops its wait for the wallet. The circuit closes after the cooldown. |
+| Kafka is down when an order arrives | The event waits in the Postgres outbox. It goes out when Kafka is available again. Without Postgres the event can be lost, and the kernel logs a warning. |
+| `notifier` gets the same event two times | Delivery is at least once. Its handler writes a key from the order ID, so a second run changes nothing. |
+| `notifier` fails on an event again and again | The kernel tries the event again, with a longer pause each time. Then it moves the event to `order.placed.dlq`. |
+| A client sends too many `place` calls | Set `KERNEL_RATE_LIMIT_OPS=orders.place=5:10`. Callers above that limit get `429 rate_limited`. |
+
+## Limits of a features process
+
+- Features in a separate process call each other with `sdk.CallJSON` or `h.Call`. Typed calls (`sdk.Provide` and `sdk.Require`) work only in one process.
+- `h.Store().(sdk.SQL)` is not available there. A feature that needs its own SQL tables must run in the kernel process. Load it with `k.Use`, and give its migrations with `h.Schema`. See [section 6](/reference/storage/).
+- To call a third-party API, for example a payment provider, use your own HTTP client in the feature. Use the `ctx` of the handler for the timeout. Only the store, cache and bus go through the kernel.
+
+## Watch and control it
+
+```sh
+export KERNEL_ADMIN_TOKEN=change-me-please-0123
+kernelctl features                           # state of wallet, orders and notifier
+kernelctl features percent orders 10         # give orders to 10% of users
+kernelctl features tenant orders acme off    # switch orders off for one tenant
+curl -H "Authorization: Bearer $KERNEL_ADMIN_TOKEN" localhost:8080/metrics   # Prometheus
+curl localhost:8080/readyz                   # 200 after the features connect
+```
+
+Next:
+
+- [Section 8](/reference/separate-process/) tells more about the socket.
+- [Section 6](/reference/storage/) tells about Postgres migrations and the brokers.
+- [Operations](/reference/separate-process/#operations-limits-breakers-health-metrics-traces-and-audit) tells about limits, metrics and tracing.

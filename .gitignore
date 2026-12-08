@@ -1,0 +1,5 @@
+.hugo_build.lock
+.DS_Store
+public
+go.mod
+go.sum
