@@ -7,13 +7,14 @@ Usage (from the root of this repository):
 
 The script:
 
-- splits Docs.md into pages: getting started, the guides and the reference,
+- splits Docs.md into pages: getting started and the guides,
 - changes the links between sections into links between pages,
 - writes content/versions.md from the newest release tag of each module.
 
 Do not edit the generated pages by hand. Edit Docs.md in the kernel
-repository, then run this script again. The home page (content/_index.md) is
-not generated.
+repository, then run this script again. The home page (content/_index.md) and
+the reference (content/reference/, a tutorial) are not generated: edit them
+here, and keep them in step with each release of the kernel.
 """
 
 import os
@@ -24,26 +25,61 @@ import sys
 GENERATED = "<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->"
 
 # Each page: the heading in Docs.md where it starts, its file, title and weight.
-# A page ends where the next page starts.
+# A page ends where the next page starts. A file of None skips the section:
+# the reference of the site is a tutorial that is written by hand.
 PAGES = [
     ("## Quick start", "getting-started.md", "Getting started", 1),
     ("## Guides", "guides/_index.md", "Guides", 2),
     ("## Guide 1: one feature", "guides/one-feature.md", "Guide 1: one feature", 1),
     ("## Guide 2: two features that call each other", "guides/two-features.md", "Guide 2: two features that call each other", 2),
     ("## Guide 3: a project with interconnected features and services", "guides/services.md", "Guide 3: a project with services", 3),
-    ("## Reference", "reference/_index.md", "Reference", 3),
-    ("## 1. Concepts", "reference/concepts.md", "Concepts", 1),
-    ("## 2. Modules and installation", "reference/modules.md", "Modules and installation", 2),
-    ("## 3. Write a feature", "reference/write-a-feature.md", "Write a feature", 3),
-    ("## 4. Run the kernel", "reference/run-the-kernel.md", "Run the kernel", 4),
-    ("## 5. Call it over HTTP", "reference/http.md", "Call it over HTTP", 5),
-    ("## 6. Storage, cache and events", "reference/storage.md", "Storage, cache and events", 6),
-    ("## 7. Calls between features", "reference/calls.md", "Calls between features", 7),
-    ("## 8. Run features in a separate process", "reference/separate-process.md", "Run features in a separate process", 8),
-    ("## 9. Admin API", "reference/admin-api.md", "Admin API and dashboard", 9),
-    ("## 10. Test your feature", "reference/testing.md", "Test your feature", 10),
-    ("## 11. Reference", "reference/sdk.md", "SDK and status codes", 11),
+    ("## Reference", None, "Reference", 3),
+    ("## 1. Concepts", None, "Concepts", 1),
+    ("## 2. Modules and installation", None, "Modules and installation", 2),
+    ("## 3. Write a feature", None, "Write a feature", 3),
+    ("## 4. Run the kernel", None, "Run the kernel", 4),
+    ("## 5. Call it over HTTP", None, "Call it over HTTP", 5),
+    ("## 6. Storage, cache and events", None, "Storage, cache and events", 6),
+    ("## 7. Calls between features", None, "Calls between features", 7),
+    ("## 8. Run features in a separate process", None, "Run features in a separate process", 8),
+    ("## 9. Admin API", None, "Admin API and dashboard", 9),
+    ("## 10. Test your feature", None, "Test your feature", 10),
+    ("## 11. Reference", None, "SDK and status codes", 11),
 ]
+
+# Where links into the skipped reference sections of Docs.md go on this site.
+# A heading that is not here goes to the start of the reference.
+REFERENCE_LINKS = {
+    "1-concepts": "/reference/",
+    "what-happens-on-every-call": "/reference/",
+    "2-modules-and-installation": "/versions/",
+    "3-write-a-feature": "/reference/first-feature/",
+    "scopes": "/reference/sign-in/",
+    "guards-webhooks-and-callbacks": "/reference/guards/",
+    "register-a-feature": "/reference/first-feature/#all-options",
+    "4-run-the-kernel": "/reference/production/",
+    "options": "/reference/quick-reference/#kernel-options",
+    "the-ready-made-binary": "/reference/separate-process/",
+    "sign-in": "/reference/sign-in/",
+    "5-call-it-over-http": "/reference/quick-reference/#http",
+    "6-storage-cache-and-events": "/reference/postgres/",
+    "store-keyvalue-for-each-feature": "/reference/store/",
+    "postgres-schema-migrations-transactions": "/reference/postgres/#your-own-sql-tables-and-migrations",
+    "cache-key-spaces": "/reference/cache/",
+    "events-bus": "/reference/events/",
+    "message-brokers-rabbitmq-kafka": "/reference/events/#other-brokers",
+    "select-storage-and-brokers": "/reference/postgres/#other-storage",
+    "7-calls-between-features": "/reference/calls/",
+    "8-run-features-in-a-separate-process": "/reference/separate-process/",
+    "operations-limits-breakers-health-metrics-traces-and-audit": "/reference/production/",
+    "9-admin-api": "/reference/control/#the-admin-api",
+    "dashboard": "/reference/control/#step-6-use-the-dashboard",
+    "policy-file": "/reference/control/#step-3-use-the-policy-file",
+    "tenants-rollouts-and-versions": "/reference/control/#order-of-decisions",
+    "10-test-your-feature": "/reference/testing/",
+    "11-reference": "/reference/quick-reference/",
+    "status-codes": "/reference/quick-reference/#status-codes",
+}
 
 MODULES = [
     ("sdk", "github.com/gopcorn/kernel/sdk", "Write features. Features import only this module."),
@@ -95,7 +131,10 @@ def anchors(pages, starts):
     """Map each heading ID in Docs.md to its new link."""
     links = {}
     for (_, head, path, _, _) in starts:
-        links[slug(head.lstrip("# "))] = url_of(path)
+        if path is None:
+            links[slug(head.lstrip("# "))] = REFERENCE_LINKS.get(slug(head.lstrip("# ")), "/reference/")
+        else:
+            links[slug(head.lstrip("# "))] = url_of(path)
     for path, _, _, body in pages:
         fenced = False
         for line in body:
@@ -104,7 +143,8 @@ def anchors(pages, starts):
                 continue
             m = re.match(r"^(#{2,6}) (.+)$", line)
             if m and not fenced:
-                links.setdefault(slug(m.group(2)), url_of(path) + "#" + slug(m.group(2)))
+                target = REFERENCE_LINKS.get(slug(m.group(2)), "/reference/") if path is None else url_of(path) + "#" + slug(m.group(2))
+                links.setdefault(slug(m.group(2)), target)
     return links
 
 
@@ -196,9 +236,10 @@ def main():
     pages, starts = split(lines)
     links = anchors(pages, starts)
     for path, title, weight, body in pages:
-        write(root, path, title, weight, convert(body, links))
+        if path is not None:
+            write(root, path, title, weight, convert(body, links))
     versions(kernel, root)
-    print("wrote %d pages and versions.md" % len(pages))
+    print("wrote %d pages and versions.md" % len([p for p in pages if p[0] is not None]))
 
 
 if __name__ == "__main__":

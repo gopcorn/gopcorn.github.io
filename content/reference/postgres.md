@@ -1,0 +1,487 @@
+---
+title: "5. Keep data in Postgres"
+weight: 5
+type: docs
+---
+
+In this chapter, the kernel keeps the data in Postgres. Then the products and the on/off switches stay after a restart. You change only `cmd/server/main.go`. The features do not change.
+
+## Step 1: Start the services
+
+This chapter and the next ones use Postgres, Redis and Kafka. Docker Compose starts all three on your computer.
+
+1. Make the file `compose.yaml` in the project directory:
+
+   ```yaml
+   # Services for the shop on your computer: Postgres, Redis and Kafka.
+   # Start them with "docker compose up -d --wait". Stop them with "docker compose down".
+   services:
+     postgres:
+       image: postgres:17
+       environment:
+         POSTGRES_USER: shop
+         POSTGRES_PASSWORD: shop
+         POSTGRES_DB: shop
+       ports: ["5432:5432"]
+       healthcheck:
+         test: ["CMD", "pg_isready", "-U", "shop"]
+         interval: 2s
+         retries: 30
+     redis:
+       image: redis:7
+       ports: ["6379:6379"]
+       healthcheck:
+         test: ["CMD", "redis-cli", "ping"]
+         interval: 2s
+         retries: 30
+     kafka:
+       image: apache/kafka:4.1.0
+       ports: ["9092:9092"]
+       healthcheck:
+         test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+         interval: 5s
+         retries: 30
+   ```
+
+2. Start the services:
+
+   ```sh
+   docker compose up -d --wait
+   ```
+
+   Result: the three containers are `Healthy`.
+
+## Step 2: Add the adapters module
+
+The `adapters` module connects the kernel to Postgres, Redis, Kafka and other services. Only `cmd/server` imports it. The features never import it.
+
+```sh
+go get github.com/gopcorn/kernel/adapters@latest
+```
+
+## Step 3: Use Postgres in the server
+
+1. In `cmd/server/main.go`, add the import:
+
+   ```go
+   "github.com/gopcorn/kernel/adapters/postgres"
+   ```
+
+2. Add this code immediately before the line `k := kernel.New(opts...)`:
+
+   ```go
+   // Postgres keeps the data of each feature in its own schema, and the
+   // on/off switches in the table kernel.flags.
+   if url := os.Getenv("DATABASE_URL"); url != "" {
+   	ctx := context.Background()
+   	pool, err := postgres.Open(ctx, url, 10)
+   	must(err)
+   	defer pool.Close()
+   	store := postgres.New(pool)
+   	flags := postgres.NewFlags(store)
+   	must(flags.Setup(ctx))
+   	opts = append(opts,
+   		kernel.WithStorage(store),
+   		kernel.WithFlagStore(flags),
+   		kernel.WithReadinessCheck("postgres", func(ctx context.Context) error { return pool.Ping(ctx) }),
+   	)
+   }
+   ```
+
+   This code does three things:
+
+   - `kernel.WithStorage` gives the store of each feature to Postgres.
+   - `kernel.WithFlagStore` keeps the on/off switches in Postgres. Then all kernels that use the database share them.
+   - `kernel.WithReadinessCheck` makes `GET /readyz` answer 503 when Postgres does not answer.
+
+3. Update the module file:
+
+   ```sh
+   go mod tidy
+   ```
+
+## Step 4: Run it
+
+1. Start the server with `DATABASE_URL`:
+
+   ```sh
+   export KERNEL_ADMIN_TOKEN=change-me-please-0123 KERNEL_AUTH_CONFIG=auth.yaml
+   export DATABASE_URL='postgres://shop:shop@localhost:5432/shop?sslmode=disable'
+   go run ./cmd/server
+   ```
+
+2. Add a product and switch `hello` off:
+
+   ```sh
+   curl -XPOST localhost:8080/v1/catalog/add -H "X-Api-Key: $STAFF_KEY" -d '{"id":"book","name":"A book","price":1200}'
+   kernelctl features off hello
+   ```
+
+3. Stop the server with Ctrl+C, then start it again with the same command.
+
+4. Look at the data:
+
+   ```sh
+   curl -XPOST localhost:8080/v1/catalog/list
+   # 200 {"products":[{"id":"book","name":"A book","price":1200}]}
+   kernelctl features
+   ```
+
+   ```text
+   FEATURE  VERSION  STATE  OPS  TENANTS
+   catalog  0.2.0    on     3    -
+   hello    0.1.0    off    1    -
+   ```
+
+   Result: the product and the switch stayed after the restart.
+
+5. Look at the database. Each feature has its own schema:
+
+   ```sh
+   docker compose exec postgres psql -U shop -c '\dn'
+   docker compose exec postgres psql -U shop -c "select key, convert_from(value, 'UTF8') from catalog.kv"
+   ```
+
+   ```text
+        key      |                convert_from
+   --------------+--------------------------------------------
+    product:book | {"id":"book","name":"A book","price":1200}
+    index        | ["book"]
+   ```
+
+> **NOTE:** The products from chapter 4 were in memory, so they are not in Postgres. Add the pen again if you want it.
+
+## All options
+
+### Your own SQL tables and migrations
+
+The key-value store is enough for the shop. When a feature needs queries, for example "all reviews of a product", it can have its own SQL tables. It gives its SQL migrations to the kernel in `Init`. The kernel applies them at startup, before the server accepts requests.
+
+This example is a `reviews` feature. It has two migrations: the first makes the table, and a later one adds a column.
+
+1. Make the feature:
+
+   ```sh
+   kernelctl new feature reviews
+   rm features/reviews/reviews_test.go
+   mkdir features/reviews/migrations
+   ```
+
+2. Make the first migration, `features/reviews/migrations/0001_create_reviews.sql`:
+
+   ```sql
+   -- One review for each product and author.
+   CREATE TABLE reviews (
+   	product_id text NOT NULL,
+   	author     text NOT NULL,
+   	stars      int  NOT NULL CHECK (stars BETWEEN 1 AND 5),
+   	PRIMARY KEY (product_id, author)
+   );
+   ```
+
+3. Make the second migration, `features/reviews/migrations/0002_add_comment.sql`. In a real project, you add a file like this one later, when the table must change:
+
+   ```sql
+   -- A later change: reviews can have a comment.
+   ALTER TABLE reviews ADD COLUMN comment text NOT NULL DEFAULT '';
+   ```
+
+4. Replace the contents of `features/reviews/reviews.go` with this code:
+
+   ```go
+   // Package reviews keeps reviews in its own SQL table.
+   package reviews
+
+   import (
+   	"context"
+   	"embed"
+   	"errors"
+   	"io/fs"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   // The migrations are in the binary. The kernel applies them at startup.
+   //
+   //go:embed migrations/*.sql
+   var migrations embed.FS
+
+   type Feature struct{}
+
+   func (Feature) Name() string { return "reviews" }
+
+   type addReq struct {
+   	Product string `json:"product"`
+   	Stars   int    `json:"stars"`
+   	Comment string `json:"comment"`
+   }
+
+   // Validate runs before the handler. The table also refuses bad stars,
+   // but then the caller gets 500 in place of a clear answer.
+   func (r *addReq) Validate() error {
+   	if r.Product == "" || r.Stars < 1 || r.Stars > 5 {
+   		return errors.New("product and stars from 1 to 5 are required")
+   	}
+   	return nil
+   }
+
+   type productReq struct {
+   	Product string `json:"product"`
+   }
+
+   type review struct {
+   	Author  string `json:"author"`
+   	Stars   int    `json:"stars"`
+   	Comment string `json:"comment"`
+   }
+
+   type listResp struct {
+   	Count   int      `json:"count"`
+   	Average float64  `json:"average"`
+   	Reviews []review `json:"reviews"`
+   }
+
+   // withSQL runs fn in a transaction that can run SQL. A storage without SQL,
+   // for example MongoDB, gets 501.
+   func withSQL(ctx context.Context, h sdk.Host, fn func(db sdk.SQL) error) error {
+   	return h.Store().InTx(ctx, func(tx sdk.Tx) error {
+   		db, ok := tx.(sdk.SQL)
+   		if !ok {
+   			return sdk.Err(501, "no_sql", "this storage has no SQL")
+   		}
+   		return fn(db)
+   	})
+   }
+
+   func (Feature) Init(h sdk.Host) error {
+   	sub, err := fs.Sub(migrations, "migrations")
+   	if err != nil {
+   		return err
+   	}
+   	h.Schema(sdk.Schema{Migrations: sub})
+
+   	// add: a signed-in user writes or changes their review of a product.
+   	h.Handle(sdk.Op{
+   		Name:    "add",
+   		Access:  sdk.User,
+   		Request: addReq{},
+   		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in addReq) (struct{}, error) {
+   			return struct{}{}, withSQL(ctx, h, func(db sdk.SQL) error {
+   				_, err := db.Exec(ctx, `INSERT INTO reviews (product_id, author, stars, comment) VALUES ($1, $2, $3, $4)
+   					 ON CONFLICT (product_id, author) DO UPDATE SET stars = EXCLUDED.stars, comment = EXCLUDED.comment`,
+   					in.Product, r.Caller.Subject, in.Stars, in.Comment)
+   				return err
+   			})
+   		}),
+   	})
+
+   	// list: anyone reads the reviews of a product, with the average.
+   	h.Handle(sdk.Op{
+   		Name:     "list",
+   		Access:   sdk.Public,
+   		Request:  productReq{},
+   		Response: listResp{},
+   		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in productReq) (listResp, error) {
+   			out := listResp{Reviews: []review{}}
+   			err := withSQL(ctx, h, func(db sdk.SQL) error {
+   				err := db.QueryRow(ctx,
+   					`SELECT count(*), coalesce(avg(stars), 0)::float8 FROM reviews WHERE product_id = $1`,
+   					in.Product).Scan(&out.Count, &out.Average)
+   				if err != nil {
+   					return err
+   				}
+   				rows, err := db.Query(ctx,
+   					`SELECT author, stars, comment FROM reviews WHERE product_id = $1 ORDER BY author`,
+   					in.Product)
+   				if err != nil {
+   					return err
+   				}
+   				defer rows.Close()
+   				for rows.Next() {
+   					var rv review
+   					if err := rows.Scan(&rv.Author, &rv.Stars, &rv.Comment); err != nil {
+   						return err
+   					}
+   					out.Reviews = append(out.Reviews, rv)
+   				}
+   				return rows.Err()
+   			})
+   			return out, err
+   		}),
+   	})
+   	return nil
+   }
+   ```
+
+5. Start the server, then call the operations:
+
+   ```sh
+   curl -XPOST localhost:8080/v1/reviews/add -H "X-Api-Key: $ALICE_KEY" -d '{"product":"book","stars":4}'
+   # 200 {}
+   curl -XPOST localhost:8080/v1/reviews/add -H "X-Api-Key: $STAFF_KEY" -d '{"product":"book","stars":5,"comment":"Very good"}'
+   # 200 {}
+   curl -XPOST localhost:8080/v1/reviews/add -H "X-Api-Key: $ALICE_KEY" -d '{"product":"book","stars":9}'
+   # 422 {"error":{"code":"invalid_request","message":"product and stars from 1 to 5 are required"}}
+   curl -XPOST localhost:8080/v1/reviews/list -d '{"product":"book"}'
+   # 200 {"count":2,"average":4.5,"reviews":[{"author":"alice","stars":4,"comment":""},{"author":"staff-1","stars":5,"comment":"Very good"}]}
+   ```
+
+6. Look at the table:
+
+   ```sh
+   docker compose exec postgres psql -U shop -c '\d reviews.reviews'
+   ```
+
+   ```text
+                   Table "reviews.reviews"
+      Column   |  Type   | Collation | Nullable | Default
+   ------------+---------+-----------+----------+----------
+    product_id | text    |           | not null |
+    author     | text    |           | not null |
+    stars      | integer |           | not null |
+    comment    | text    |           | not null | ''::text
+   ```
+
+Rules for migrations:
+
+- Name the files `NNNN_name.sql`, for example `0001_create_reviews.sql`. The kernel applies each file one time, in name order, and only forward. There are no "down" migrations.
+- The kernel records each file that it applied, with a checksum: in the table `kernel.migrations` on Postgres, and in `kernel_migrations` in the database of the feature on MariaDB. **Never change a file after the kernel applied it.** If you change it, the kernel does not start:
+
+  ```text
+  feature reviews: prepare storage: migration reviews/0001_create_reviews.sql was changed after it was applied; add a new file instead
+  ```
+
+  To change a table, add a new file, as `0002_add_comment.sql` does.
+- On Postgres, only one kernel applies the migrations at a time (it uses an advisory lock). The others wait.
+- The tables are in the schema of the feature. On Postgres, the kernel makes a database role for each feature, and that role owns the tables.
+
+Rules for SQL in a handler:
+
+- Get SQL from the transaction: `tx.(sdk.SQL)` inside `h.Store().InTx`. It has `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`.
+- The `Store` itself does not give SQL: `h.Store().(sdk.SQL)` fails. The rows of a query must not outlive their transaction.
+- Validate the input before you write it. A constraint of the table also refuses bad values, but the caller then gets 500 `internal`.
+- A storage without SQL (MongoDB) does not give `sdk.SQL`, and the kernel refuses migrations at startup.
+- A feature with SQL must run in the kernel process. It cannot run in a separate features process (chapter 12).
+
+**The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses, so keep the files for one database in the feature.
+
+{{< tabs >}}
+{{< tab name="Postgres" >}}
+`0001_create_reviews.sql`:
+
+```sql
+-- One review for each product and author.
+CREATE TABLE reviews (
+	product_id text NOT NULL,
+	author     text NOT NULL,
+	stars      int  NOT NULL CHECK (stars BETWEEN 1 AND 5),
+	PRIMARY KEY (product_id, author)
+);
+```
+
+`0002_add_comment.sql`:
+
+```sql
+-- A later change: reviews can have a comment.
+ALTER TABLE reviews ADD COLUMN comment text NOT NULL DEFAULT '';
+```
+
+The queries use `$1`, `$2` for values, and `ON CONFLICT` to change a review that exists:
+
+```sql
+INSERT INTO reviews (product_id, author, stars, comment) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (product_id, author) DO UPDATE SET stars = EXCLUDED.stars, comment = EXCLUDED.comment;
+
+SELECT count(*), coalesce(avg(stars), 0)::float8 FROM reviews WHERE product_id = $1;
+
+SELECT author, stars, comment FROM reviews WHERE product_id = $1 ORDER BY author;
+```
+{{< /tab >}}
+{{< tab name="MariaDB" >}}
+`0001_create_reviews.sql`. A key column needs a length, so the columns are `VARCHAR`:
+
+```sql
+-- One review for each product and author.
+CREATE TABLE reviews (
+	product_id VARCHAR(64)  NOT NULL,
+	author     VARCHAR(128) NOT NULL,
+	stars      INT          NOT NULL CHECK (stars BETWEEN 1 AND 5),
+	PRIMARY KEY (product_id, author)
+);
+```
+
+`0002_add_comment.sql`:
+
+```sql
+-- A later change: reviews can have a comment.
+ALTER TABLE reviews ADD COLUMN comment TEXT NOT NULL DEFAULT '';
+```
+
+The queries use `?` for values, and `ON DUPLICATE KEY UPDATE` to change a review that exists:
+
+```sql
+INSERT INTO reviews (product_id, author, stars, comment) VALUES (?, ?, ?, ?)
+  ON DUPLICATE KEY UPDATE stars = VALUES(stars), comment = VALUES(comment);
+
+SELECT count(*), CAST(coalesce(avg(stars), 0) AS DOUBLE) FROM reviews WHERE product_id = ?;
+
+SELECT author, stars, comment FROM reviews WHERE product_id = ? ORDER BY author;
+```
+
+> **NOTE:** MariaDB cannot roll back `CREATE` and `ALTER`. If a migration fails halfway, repair the database by hand before the next start.
+{{< /tab >}}
+{{< tab name="SQLite" >}}
+`0001_create_reviews.sql`:
+
+```sql
+-- One review for each product and author.
+CREATE TABLE reviews (
+	product_id TEXT    NOT NULL,
+	author     TEXT    NOT NULL,
+	stars      INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+	PRIMARY KEY (product_id, author)
+);
+```
+
+`0002_add_comment.sql`:
+
+```sql
+-- A later change: reviews can have a comment.
+ALTER TABLE reviews ADD COLUMN comment TEXT NOT NULL DEFAULT '';
+```
+
+The queries use `?` for values, and `ON CONFLICT` to change a review that exists:
+
+```sql
+INSERT INTO reviews (product_id, author, stars, comment) VALUES (?, ?, ?, ?)
+  ON CONFLICT (product_id, author) DO UPDATE SET stars = excluded.stars, comment = excluded.comment;
+
+SELECT count(*), coalesce(avg(stars), 0.0) FROM reviews WHERE product_id = ?;
+
+SELECT author, stars, comment FROM reviews WHERE product_id = ? ORDER BY author;
+```
+{{< /tab >}}
+{{< /tabs >}}
+
+### Other storage
+
+All storage adapters pass the same contract tests. Thus a feature works the same on each of them. Select the one that you already operate:
+
+| Storage | Code in your main | Notes |
+| --- | --- | --- |
+| Postgres | `postgres.Open`, `postgres.New` | A schema and a role for each feature. A transaction for each request. A durable outbox for events (chapter 8). The default for production. |
+| MariaDB or MySQL | `mariadb.Open(ctx, dsn, 10)`, `mariadb.New(db)`, `mariadb.NewFlags(store)` | A database for each feature. No role for each feature. DDL is not transactional. No outbox. |
+| SQLite | `sqlite.New(dir)` | One file for each feature in `dir`. Pure Go, no cgo. Only one process can use the files. Good for tests, laptops and small edge installations. No outbox. |
+| MongoDB | `mongodb.Open(ctx, uri)`, `mongodb.New(client)` | Key-value only: no SQL and no migrations. `InTx` needs a replica set. No outbox. |
+| Memory | Nothing (the default) | The data goes away when the process stops. |
+
+For SQLite and MongoDB, keep the switches in the store with `kernel.WithFlagStore(kernel.NewStoreFlags(s.StoreFor("kernel_system")))` after `s.Prepare(ctx, "kernel_system", nil)`.
+
+### Other places for the switches
+
+| Flag store | Use |
+| --- | --- |
+| `kernel.NewMemoryFlags()` | The default. Switches go away at a restart. |
+| `kernel.NewFileFlags(path)` | A JSON file. For one kernel process only. The project server uses it when you set `KERNEL_FLAGS_FILE`. |
+| `postgres.NewFlags`, `mariadb.NewFlags` | A table that all kernels share. |
+| Your own | Implement `kernel.FlagStore` (`Load`, `Save`). For tenant switches and rollouts, also implement `kernel.SettingStore`. Without it, those two features answer 501. |

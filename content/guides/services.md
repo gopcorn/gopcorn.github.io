@@ -257,7 +257,7 @@ func main() {
 
 ## Step 3: Run the kernel with your services
 
-The ready-made kernel reads all of its settings from the environment. Postgres is the default for production. With Postgres, events go through the outbox. See [section 6](/reference/storage/).
+The ready-made kernel reads all of its settings from the environment. Postgres is the default for production. With Postgres, events go through the outbox. See [section 6](/reference/postgres/).
 
 1. Start the services. To start them on your computer, run `make dev-up` in a checkout of the kernel repository. The command shows the variables to export. Or use your own services.
 
@@ -322,7 +322,7 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 ## Limits of a features process
 
 - Features in a separate process call each other with `sdk.CallJSON` or `h.Call`. Typed calls (`sdk.Provide` and `sdk.Require`) work only in one process.
-- `h.Store().(sdk.SQL)` is not available there. A feature that needs its own SQL tables must run in the kernel process. Load it with `k.Use`, and give its migrations with `h.Schema`. See [section 6](/reference/storage/).
+- SQL (`tx.(sdk.SQL)` inside `InTx`) is not available there. A feature that needs its own SQL tables must run in the kernel process. Load it with `k.Use`, and give its migrations with `h.Schema`. See [section 6](/reference/postgres/).
 - To call a third-party API, for example a payment provider, use your own HTTP client in the feature. Use the `ctx` of the handler for the timeout. Only the store, cache and bus go through the kernel.
 
 ## Watch and control it
@@ -339,5 +339,5 @@ curl localhost:8080/readyz                   # 200 after the features connect
 Next:
 
 - [Section 8](/reference/separate-process/) tells more about the socket.
-- [Section 6](/reference/storage/) tells about Postgres migrations and the brokers.
-- [Operations](/reference/separate-process/#operations-limits-breakers-health-metrics-traces-and-audit) tells about limits, metrics and tracing.
+- [Section 6](/reference/postgres/) tells about Postgres migrations and the brokers.
+- [Operations](/reference/production/) tells about limits, metrics and tracing.

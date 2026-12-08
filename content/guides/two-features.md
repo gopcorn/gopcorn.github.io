@@ -409,6 +409,6 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
 
 3. Change the keys without a restart. Edit `api-keys.yaml`, then send `SIGHUP` to the server process. If the new file has an error, the server keeps the old keys and logs the error.
 
-> **NOTE:** API keys are good for this guide and for machine clients. For people who sign in through a login page, use a `jwt` provider with your identity provider. See [Sign-in](/reference/run-the-kernel/#sign-in).
+> **NOTE:** API keys are good for this guide and for machine clients. For people who sign in through a login page, use a `jwt` provider with your identity provider. See [Sign-in](/reference/sign-in/).
 
 Typed calls work only when the two features are in the same process. To put features in different processes, use untyped calls. Guide 3 shows how.

@@ -1,36 +1,105 @@
 ---
-title: "Test your feature"
-weight: 10
+title: "13. Test your features"
+weight: 13
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
+The earlier chapters used three kinds of test. This chapter puts them together and adds the conformance suite.
 
-## Unit test with the in-memory host
+| Test | Use it for | Chapter |
+| --- | --- | --- |
+| `sdktest` | One feature on its own: fast, no kernel, no database. | 2 and 9 |
+| `kernel.Dispatch` | Access levels, scopes, switches and calls between features, with the real checks. | 3 and 7 |
+| HTTP and a real database | The full setup: sign-in, Postgres, Redis, Kafka. | 4 to 12 |
+| `conformance.Run` | Your own build of the kernel. | This chapter |
 
-`sdk/sdktest` gives a fake host. It uses the memory adapters. Thus you can test a feature without a kernel or a database.
+Always run the tests with `-race`:
 
-To test through the real checks, make a kernel in the test:
+```sh
+go test -race ./...
+```
+
+## Test one feature with sdktest
+
+`sdktest.New(t, feature)` makes a fake host with a store, a cache and a bus in memory. It calls `Init`.
+
+| Method | What it does |
+| --- | --- |
+| `h.Do(ctx, op, caller, body)` | Calls an operation directly. It skips the access level, the scopes, the switches and the guards. |
+| `h.RunGuards(ctx, op, sdk.GuardRequest{...})` | Runs the guards of an operation as the kernel does. Set secrets with `t.Setenv`. |
+| `h.Stub(feature, op, handler)` | Pretends that another feature has this operation. Then `CallJSON` from your feature gets the answer of the stub. |
+| `h.Calls` | The calls that your feature made to other features. |
+| `h.Migrations` | The migrations that your feature gave. `sdktest` does not run them. |
+
+An example with a stub. It tests `payments` without the wallet. Make the file `features/payments/topup_test.go`:
+
+```go
+package payments
+
+import (
+	"context"
+	"testing"
+
+	"github.com/gopcorn/kernel/sdk"
+	"github.com/gopcorn/kernel/sdk/sdktest"
+)
+
+// TestTopupCreditsOneTime tests payments without the wallet. A stub plays
+// the wallet, and h.Calls records each call that payments made.
+func TestTopupCreditsOneTime(t *testing.T) {
+	t.Setenv("PAYMENTS_WEBHOOK_SECRET", "test-secret-0123456789")
+	h := sdktest.New(t, Feature{})
+	h.Stub("wallet", "credit", func(ctx context.Context, r sdk.Request) sdk.Response {
+		return sdk.Response{Status: 200, Body: []byte(`{"amount":500}`)}
+	})
+	ctx := context.Background()
+	body := []byte(`{"ref":"p1","user":"alice","amount":500}`)
+
+	for i := 0; i < 2; i++ { // the provider sends the same payment two times
+		if res := h.Do(ctx, "topup", sdk.Caller{}, body); res.Status != 200 {
+			t.Fatalf("topup %d: %d %s", i, res.Status, res.Body)
+		}
+	}
+	if len(h.Calls) != 1 {
+		t.Fatalf("got %d calls to the wallet, want 1", len(h.Calls))
+	}
+	if c := h.Calls[0]; c.Feature != "wallet" || c.Op != "credit" || c.Key != "topup:p1" {
+		t.Fatalf("unexpected call %+v", c)
+	}
+}
+```
+
+## Test the checks with Dispatch
+
+Make a kernel in the test, load the features and call `k.Dispatch`. `Dispatch` does all checks except the HTTP ones (sign-in, rate limits, guards). Set the caller directly:
 
 ```go
 k := kernel.New(kernel.WithTimeout(time.Second))
-if err := k.Use(hello.Feature{}); err != nil { t.Fatal(err) }
-if err := k.Start(); err != nil { t.Fatal(err) }
-
-res := k.Dispatch(context.Background(), sdk.Request{
-	Feature: "hello", Op: "say", Body: []byte(`{"name":"Sam"}`),
-	Caller: sdk.Caller{Kind: sdk.EndUser, Subject: "u1"},
+for _, f := range []sdk.Feature{catalog.Feature{}, wallet.Feature{}, orders.Feature{}} {
+	if err := k.Use(f); err != nil {
+		t.Fatal(err)
+	}
+}
+if err := k.Start(); err != nil {
+	t.Fatal(err)
+}
+res := k.Dispatch(ctx, sdk.Request{
+	Feature: "orders", Op: "place", Key: "k1", Body: []byte(`{"product":"book"}`),
+	Caller:  sdk.Caller{Kind: sdk.EndUser, Subject: "alice", Scopes: sdk.Scopes("orders:place")},
 })
-// res.Status == 200
 ```
 
-- To test scopes, set `Scopes` on the caller, for example `sdk.Caller{Kind: sdk.EndUser, Subject: "u1", Scopes: sdk.Scopes("payments:refund")}`.
-- To test guards, use `sdktest.Host.RunGuards`. `Dispatch` without HTTP has no headers, so guards refuse those calls.
-- Always run tests with `-race`.
+`Dispatch` without HTTP has no headers. Thus guards refuse those calls. Test guards with `sdktest` and `RunGuards`.
 
-## Conformance suite
+`shoptest/shop_test.go` from chapter 7 is a full example.
 
-`conformance.Run` checks that a kernel gives the documented statuses over HTTP. Run it on your own build:
+## Test a kernel build with the conformance suite
+
+If you build your own kernel, for example with your own storage or sign-in, the conformance suite checks that it gives the documented answers over HTTP:
+
+```sh
+go get github.com/gopcorn/kernel/conformance@latest
+```
 
 ```go
 func TestConformance(t *testing.T) {
@@ -42,12 +111,20 @@ func TestConformance(t *testing.T) {
 			kernel.WithAuthenticate(conformance.Authenticate),
 		)
 		for _, f := range features {
-			if err := k.Use(f); err != nil { t.Fatal(err) }
+			if err := k.Use(f); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if err := k.Start(); err != nil { t.Fatal(err) }
+		if err := k.Start(); err != nil {
+			t.Fatal(err)
+		}
 		return k.Handler()
 	})
 }
 ```
 
-A kernel that supports policy files must also pass `conformance.RunPolicy`. Its factory gets the path of the policy file. It returns the error from `Start`, because some tests expect the kernel to refuse a policy.
+A kernel that supports policy files must also pass `conformance.RunPolicy`. Its factory gets the path of the policy file, and it returns the error from `Start`, because some tests expect the kernel to refuse a policy.
+
+## Test storage adapters
+
+`conformance/adaptertest` has the contract tests that all storage, cache and broker adapters pass. If you write an adapter, run these tests on it with a real server.
