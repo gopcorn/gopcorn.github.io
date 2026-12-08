@@ -10,24 +10,24 @@ The kernel repository has several Go modules. Each module has its own version an
 
 | Module | Version | You use it to |
 | --- | --- | --- |
-| `sdk` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/sdk/v0.1.3) | Write features. Features import only this module. |
+| `sdk` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/sdk/v0.1.4) | Write features. Features import only this module. |
 | `kernel` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/kernel/v0.1.3) | Make a kernel in your own `main`. The package `kernel/auth` reads sign-in configs. |
 | `adapters` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/adapters/v0.1.2) | Connect to storage, a cache, brokers and tracing. |
-| `client` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.3) | Run features in a separate process. |
+| `client` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.4) | Run features in a separate process. |
 | `conformance` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/conformance/v0.1.2) | Test a kernel build. |
-| `proto` | [v0.1.1](https://github.com/gopcorn/kernel/releases/tag/proto/v0.1.1) | Read and write the messages between the kernel and a features process. |
-| `cmd/kernelctl` | [v0.1.1](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.1) | Make projects and features, and control a running kernel. |
+| `proto` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/proto/v0.1.2) | Read and write the messages between the kernel and a features process. |
+| `cmd/kernelctl` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.2) | Make projects and features, and control a running kernel. |
 
 To install these versions, use the command for each module that you need:
 
 ```sh
-go get github.com/gopcorn/kernel/sdk@v0.1.3
+go get github.com/gopcorn/kernel/sdk@v0.1.4
 go get github.com/gopcorn/kernel/kernel@v0.1.3
 go get github.com/gopcorn/kernel/adapters@v0.1.2
-go get github.com/gopcorn/kernel/client@v0.1.3
+go get github.com/gopcorn/kernel/client@v0.1.4
 go get github.com/gopcorn/kernel/conformance@v0.1.2
-go get github.com/gopcorn/kernel/proto@v0.1.1
-go install github.com/gopcorn/kernel/cmd/kernelctl@v0.1.1
+go get github.com/gopcorn/kernel/proto@v0.1.2
+go install github.com/gopcorn/kernel/cmd/kernelctl@v0.1.2
 ```
 
 To get the newest release at a later time, use `@latest` in place of the version.
@@ -39,6 +39,9 @@ To get the newest release at a later time, use `@latest` in place of the version
 | Scopes, guards, the sign-in config (`kernel/auth`) and the policy file | `sdk` v0.1.3, `kernel` v0.1.2, `client` v0.1.3 and `kernelctl` v0.1.1, or later |
 | The dashboard and `GET /admin/whoami` | `kernel` v0.1.3 or later |
 | A first Kafka publish to a new topic without errors | `adapters` v0.1.2 or later |
+| An `sdk.Err` from `Validate` that keeps its status | `sdk` v0.1.4 or later |
+| Versions of features in a separate process | `client` v0.1.4 or later |
+| Generated files that are `gofmt`-clean | `kernelctl` v0.1.2 or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 

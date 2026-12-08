@@ -32,22 +32,15 @@ The data stays where it was: the kernel uses the same schemas in Postgres.
 
 ## Step 1: Get the kernel binary
 
-- **On Linux**, download `kernel-linux-amd64` or `kernel-linux-arm64` and `checksums.txt` from the newest `kernel/v...` release on the [releases page](https://github.com/gopcorn/kernel/releases). Check the file with `sha256sum -c checksums.txt --ignore-missing`.
+Install it with Go:
 
-- **On other systems**, build it from the source of a release. Outside the project directory, do these steps:
+```sh
+go install github.com/gopcorn/kernel/cmd/kernel@latest
+```
 
-  ```sh
-  git clone --depth 1 --branch kernel/v0.1.3 https://github.com/gopcorn/kernel.git kernel-src
-  cd kernel-src
-  make init
-  for m in sdk kernel proto adapters conformance client; do
-    go work edit -replace github.com/gopcorn/kernel/$m@v0.0.0=./$m
-  done
-  go build -ldflags "-X main.version=v0.1.3" -o kernel ./cmd/kernel
-  ./kernel -version
-  ```
+Go puts the `kernel` command in `$(go env GOPATH)/bin`. Make sure that this directory is on your `PATH`. `kernel -version` shows `dev` for a binary from `go install`. The release binaries show their version.
 
-  Put the `kernel` file in a directory on your `PATH`, or use its full path in Step 4.
+On Linux, you can also download `kernel-linux-amd64` or `kernel-linux-arm64` and `checksums.txt` from the newest `kernel/v...` release on the [releases page](https://github.com/gopcorn/kernel/releases). Check the file with `sha256sum -c checksums.txt --ignore-missing`.
 
 ## Step 2: Write the features process
 
@@ -172,7 +165,7 @@ curl -XPOST localhost:8080/v1/wallet/debit -H "X-Api-Key: $ALICE_KEY" -H "Idempo
 
 ### What changes in a separate process
 
-- The features process sends the version of each feature to the kernel, so `kernelctl features` and the dashboard show it. This needs `client` v0.1.4 or later and a kernel binary newer than the one in the `kernel/v0.1.3` release. With older versions, the version column shows `-`.
+- The features process sends the version of each feature to the kernel, so `kernelctl features` and the dashboard show it. This needs `client` v0.1.4 or later, and a kernel binary that you installed with `go install` (Step 1). With older versions, the version column shows `-`.
 - `Store`, key spaces, `Bus` and `Schema` go through the kernel. The kernel uses the scope of the feature: its own schema and its own key prefix.
 - `InTx` is one transaction on the kernel for the time of the call. Each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.
 - **SQL is not available**, because rows cannot go across the socket. A feature with its own SQL tables (chapter 5) must run in the kernel process. Load it with `k.Use` in your own `main`.

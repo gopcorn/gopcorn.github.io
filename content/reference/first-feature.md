@@ -116,7 +116,7 @@ Each `sdk.Op` is one operation:
 `sdk.JSON` changes a typed function into a handler. It does these steps:
 
 1. It decodes the request body into the request type. A body that is not JSON gets 400 `bad_request`. An empty body gives the zero value.
-2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. Thus return a plain error, for example `errors.New("id is required")`. To give another status, return an `sdk.Err` from `Validate`, for example `sdk.Err(400, "missing_id", "id is required")`. This needs `sdk` v0.1.4 or later; older versions make each `Validate` error a 422.
+2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. Thus return a plain error, for example `errors.New("id is required")`. To give another status, return an `sdk.Err` from `Validate`, for example `sdk.Err(400, "missing_id", "id is required")`. This needs `sdk` v0.1.4 or later.
 3. It calls your function.
 4. It encodes your answer as JSON with status 200. If your function returns an error from `sdk.Err(status, code, message)`, the caller gets that status and the JSON `{"error":{"code":...,"message":...}}`. Another error gives 500 `internal`. The kernel logs the details, but the caller does not see them.
 

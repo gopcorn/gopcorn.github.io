@@ -214,6 +214,9 @@ To get the newest release at a later time, use `@latest` in place of the version
 | Scopes, guards, the sign-in config (`kernel/auth`) and the policy file | `sdk` v0.1.3, `kernel` v0.1.2, `client` v0.1.3 and `kernelctl` v0.1.1, or later |
 | The dashboard and `GET /admin/whoami` | `kernel` v0.1.3 or later |
 | A first Kafka publish to a new topic without errors | `adapters` v0.1.2 or later |
+| An `sdk.Err` from `Validate` that keeps its status | `sdk` v0.1.4 or later |
+| Versions of features in a separate process | `client` v0.1.4 or later |
+| Generated files that are `gofmt`-clean | `kernelctl` v0.1.2 or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 
