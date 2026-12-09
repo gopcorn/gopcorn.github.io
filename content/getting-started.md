@@ -4,7 +4,6 @@ weight: 2
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 This procedure takes approximately five minutes. It makes a project with one feature and runs it. The project uses the default layout: your features run in their own process, next to the ready-made kernel.
 
@@ -73,7 +72,7 @@ kernel -socket /run/shop/kernel.sock &
 KERNEL_SOCKET=/run/shop/kernel.sock FEATURES_SOCKET=/run/shop/features.sock ./features
 ```
 
-Start the kernel first, and restart the features process after the kernel. See [section 8](/reference/separate-process/).
+You can start the two programs in any order. If the kernel restarts, the features process joins it again by itself. See [section 8](/reference/separate-process/).
 
 ## Install from a checkout
 

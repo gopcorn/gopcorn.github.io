@@ -4,7 +4,6 @@ weight: 2
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 Each guide uses the result of the guide before it. Each guide ends with something that you can run. The numbered sections after the guides are the reference.
 

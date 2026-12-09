@@ -38,6 +38,11 @@ title = "Gopcorn Docs"
   weight = 30
 
 [[menu.main]]
+  name = "Security"
+  pageRef = "/security/"
+  weight = 35
+
+[[menu.main]]
   name = "Versions"
   pageRef = "/versions/"
   weight = 40

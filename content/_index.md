@@ -28,5 +28,6 @@ You have two ways to run your features. The first way is the default.
   {{< card link="/getting-started/" title="Getting started" icon="play" subtitle="Make a project with kernelctl and run it in five minutes." >}}
   {{< card link="/reference/" title="Tutorial" icon="code" subtitle="Build a shop, from one feature to features that talk to each other, with sign-in, Postgres, Redis and Kafka." >}}
   {{< card link="/guides/" title="Guides" icon="book-open" subtitle="Three short guides, from one feature to a project with services." >}}
+  {{< card link="/security/" title="Secure the kernel" icon="shield-check" subtitle="Protect the kernel: TLS, the admin routes, tokens, the socket and the database." >}}
   {{< card link="/versions/" title="Versions" icon="tag" subtitle="The current release of each module, and the minimum versions." >}}
 {{< /cards >}}

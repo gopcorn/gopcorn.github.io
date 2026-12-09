@@ -4,7 +4,6 @@ weight: 1
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 You have two ways to run your features. The first way is the default. Use it unless you have a reason to use the second.
 

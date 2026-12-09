@@ -4,7 +4,6 @@ weight: 3
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 In this guide, three features talk to each other only through the kernel. They use Postgres, Redis and Kafka, but they do not import any of them.
 
@@ -35,6 +34,15 @@ The features process has no database passwords and no broker addresses. It asks 
 **Before you start:** do Guide 2. This guide uses the sign-in files from Guide 2, Step 6.
 
 ## Step 1: Write the features
+
+1. Make the notifier, and remove the tests that the earlier steps made. The new wallet replaces the wallet of Guide 2, so its old test does not apply:
+
+   ```sh
+   kernelctl new feature notifier
+   rm features/notifier/notifier_test.go features/wallet/wallet_test.go
+   ```
+
+2. Replace the contents of the three feature files with the code below. The imports use the path `github.com/acme/shop/features/...`.
 
 The wallet:
 
@@ -125,7 +133,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/acme/shop/wallet"
+	"github.com/acme/shop/features/wallet"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -203,7 +211,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/acme/shop/orders"
+	"github.com/acme/shop/features/orders"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -269,13 +277,13 @@ The ready-made kernel reads all of its settings from the environment. Postgres i
 
 2. Copy `auth.yaml` and `api-keys.yaml` from Guide 2 into the project directory.
 
-3. Put the settings in `kernel.env`:
+3. Put the settings in `kernel.env`. These values are for the services of `make dev-up PROFILES=kafka`. For your own services, use your own values:
 
    ```sh
-   DATABASE_URL=postgres://postgres:pw@localhost:5432/postgres   # store, migrations, outbox
-   REDIS_URL=redis://localhost:6379                              # cache
-   KAFKA_BROKERS=localhost:9092                                  # events (or RABBITMQ_URL, NATS_URL)
-   KERNEL_AUTH_CONFIG=auth.yaml                                  # sign-in from Guide 2
+   DATABASE_URL=postgres://postgres:dev@127.0.0.1:5432/postgres?sslmode=disable   # store, migrations, outbox
+   VALKEY_URL=valkey://127.0.0.1:6379                                              # cache (or REDIS_URL)
+   KAFKA_BROKERS=127.0.0.1:9092                                                    # events (or RABBITMQ_URL, NATS_URL)
+   KERNEL_AUTH_CONFIG=auth.yaml                                                    # sign-in from Guide 2
    ```
 
 4. Start the kernel and the features process:
@@ -293,7 +301,7 @@ In production, you start the two programs yourself. Start the kernel first:
 KERNEL_SOCKET=/run/kernel/kernel.sock FEATURES_SOCKET=/run/kernel/features.sock ./features
 ```
 
-> **CAUTION:** If the kernel restarts, restart the features process after it.
+> **NOTE:** If the kernel restarts, the features process joins it again by itself, in a few seconds. You do not restart it.
 
 ## Step 4: Use it
 
@@ -320,7 +328,7 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 | --- | --- |
 | The wallet is switched off | `place` fails with `503 feature_disabled` from the wallet. Nothing is saved. |
 | The wallet fails again and again | Its circuit opens (`503 circuit_open`), so orders stops its wait for the wallet. The circuit closes after the cooldown. |
-| Kafka is down when an order arrives | The event waits in the Postgres outbox. It goes out when Kafka is available again. Without Postgres the event can be lost, and the kernel logs a warning. |
+| Kafka is down when an order arrives | The event waits in the Postgres outbox. It goes out when Kafka is available again. Without Postgres the kernel does not start with a broker, unless you set `KERNEL_EVENTS=at-most-once`. |
 | `notifier` gets the same event two times | Delivery is at least once. Its handler writes a key from the order ID, so a second run changes nothing. |
 | `notifier` fails on an event again and again | The kernel tries the event again, with a longer pause each time. Then it moves the event to `order.placed.dlq`. |
 | A client sends too many `place` calls | Set `KERNEL_RATE_LIMIT_OPS=orders.place=5:10`. Callers above that limit get `429 rate_limited`. |

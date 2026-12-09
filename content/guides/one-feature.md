@@ -4,7 +4,6 @@ weight: 1
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 In this guide, you make one feature, `counter`. It counts hits for each name. It uses the store of the kernel, so the same code works on memory, SQLite, Postgres or MongoDB.
 

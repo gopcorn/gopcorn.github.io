@@ -4,7 +4,6 @@ weight: 2
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 In this guide, `orders` charges a `wallet` before it accepts an order. The orders feature does not import the code of the wallet. The two features share a small interface, and the kernel connects them. Then you add sign-in, so that each request comes from a known user.
 

@@ -4,30 +4,29 @@ weight: 4
 type: docs
 ---
 
-<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
 The kernel repository has several Go modules. Each module has its own version and releases. This table shows the newest release of each module.
 
 | Module | Version | You use it to |
 | --- | --- | --- |
-| `sdk` | [v0.1.5](https://github.com/gopcorn/kernel/releases/tag/sdk/v0.1.5) | Write features. Features import only this module. |
-| `kernel` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/kernel/v0.1.4) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
-| `adapters` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/adapters/v0.1.3) | Connect to storage, a cache, brokers and tracing. |
-| `client` | [v0.1.5](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.5) | Run your features in their own process, next to the ready-made kernel. |
+| `sdk` | [v0.1.6](https://github.com/gopcorn/kernel/releases/tag/sdk/v0.1.6) | Write features. Features import only this module. |
+| `kernel` | [v0.1.5](https://github.com/gopcorn/kernel/releases/tag/kernel/v0.1.5) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
+| `adapters` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/adapters/v0.1.4) | Connect to storage, a cache, brokers and tracing. |
+| `client` | [v0.1.6](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.6) | Run your features in their own process, next to the ready-made kernel. |
 | `conformance` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/conformance/v0.1.2) | Test a kernel build. |
-| `proto` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/proto/v0.1.3) | Read and write the messages between the kernel and a features process. |
-| `cmd/kernelctl` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.3) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
+| `proto` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/proto/v0.1.4) | Read and write the messages between the kernel and a features process. |
+| `cmd/kernelctl` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.4) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
 
 To install these versions, use the command for each module that you need:
 
 ```sh
-go get github.com/gopcorn/kernel/sdk@v0.1.5
-go get github.com/gopcorn/kernel/kernel@v0.1.4
-go get github.com/gopcorn/kernel/adapters@v0.1.3
-go get github.com/gopcorn/kernel/client@v0.1.5
+go get github.com/gopcorn/kernel/sdk@v0.1.6
+go get github.com/gopcorn/kernel/kernel@v0.1.5
+go get github.com/gopcorn/kernel/adapters@v0.1.4
+go get github.com/gopcorn/kernel/client@v0.1.6
 go get github.com/gopcorn/kernel/conformance@v0.1.2
-go get github.com/gopcorn/kernel/proto@v0.1.3
-go install github.com/gopcorn/kernel/cmd/kernelctl@v0.1.3
+go get github.com/gopcorn/kernel/proto@v0.1.4
+go install github.com/gopcorn/kernel/cmd/kernelctl@v0.1.4
 ```
 
 To get the newest release at a later time, use `@latest` in place of the version.
@@ -53,6 +52,7 @@ Its version is the version of the `kernel` module that it was built with. A bina
 | Versions of features in a separate process | `client` v0.1.4 or later |
 | Generated files that are `gofmt`-clean | `kernelctl` v0.1.2 or later |
 | SQL, typed calls and traces in a features process; the default project layout; `kernelctl dev`; the ready-made kernel with `-expect` set automatically | `sdk` v0.1.5, `proto` v0.1.3, `kernel` v0.1.4, `client` v0.1.5, `adapters` v0.1.3 and `kernelctl` v0.1.3, or later |
+| TLS, a separate admin address, socket sessions and the socket secret, the lockout of admin sign-ins, events and storage views in the dashboard, shared rate limits, `NAME_FILE` secrets | `kernel` v0.1.5, `client` v0.1.6, `proto` v0.1.4, `adapters` v0.1.4 or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 
