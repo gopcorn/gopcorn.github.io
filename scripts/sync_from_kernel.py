@@ -28,7 +28,8 @@ GENERATED = "<!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts
 # A page ends where the next page starts. A file of None skips the section:
 # the reference of the site is a tutorial that is written by hand.
 PAGES = [
-    ("## Quick start", "getting-started.md", "Getting started", 1),
+    ("## Ways to use the kernel", "options.md", "Ways to use the kernel", 1),
+    ("## Quick start", "getting-started.md", "Getting started", 2),
     ("## Guides", "guides/_index.md", "Guides", 2),
     ("## Guide 1: one feature", "guides/one-feature.md", "Guide 1: one feature", 1),
     ("## Guide 2: two features that call each other", "guides/two-features.md", "Guide 2: two features that call each other", 2),
@@ -57,7 +58,7 @@ REFERENCE_LINKS = {
     "scopes": "/reference/sign-in/",
     "guards-webhooks-and-callbacks": "/reference/guards/",
     "register-a-feature": "/reference/first-feature/#all-options",
-    "4-run-the-kernel": "/reference/production/",
+    "4-run-the-kernel": "/reference/embedded/",
     "options": "/reference/quick-reference/#kernel-options",
     "the-ready-made-binary": "/reference/separate-process/",
     "sign-in": "/reference/sign-in/",
@@ -71,6 +72,7 @@ REFERENCE_LINKS = {
     "select-storage-and-brokers": "/reference/postgres/#other-storage",
     "7-calls-between-features": "/reference/calls/",
     "8-run-features-in-a-separate-process": "/reference/separate-process/",
+    "put-the-kernel-in-your-program-instead": "/reference/embedded/",
     "operations-limits-breakers-health-metrics-traces-and-audit": "/reference/production/",
     "9-admin-api": "/reference/control/#the-admin-api",
     "dashboard": "/reference/control/#step-6-use-the-dashboard",
@@ -83,12 +85,12 @@ REFERENCE_LINKS = {
 
 MODULES = [
     ("sdk", "github.com/gopcorn/kernel/sdk", "Write features. Features import only this module."),
-    ("kernel", "github.com/gopcorn/kernel/kernel", "Make a kernel in your own `main`. The package `kernel/auth` reads sign-in configs."),
+    ("kernel", "github.com/gopcorn/kernel/kernel", "Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs."),
     ("adapters", "github.com/gopcorn/kernel/adapters", "Connect to storage, a cache, brokers and tracing."),
-    ("client", "github.com/gopcorn/kernel/client", "Run features in a separate process."),
+    ("client", "github.com/gopcorn/kernel/client", "Run your features in their own process, next to the ready-made kernel."),
     ("conformance", "github.com/gopcorn/kernel/conformance", "Test a kernel build."),
     ("proto", "github.com/gopcorn/kernel/proto", "Read and write the messages between the kernel and a features process."),
-    ("cmd/kernelctl", "github.com/gopcorn/kernel/cmd/kernelctl", "Make projects and features, and control a running kernel."),
+    ("cmd/kernelctl", "github.com/gopcorn/kernel/cmd/kernelctl", "Make projects and features, start the kernel and your features for development, and control a running kernel."),
 ]
 
 FENCE = re.compile(r"^\s*(```|~~~)")
@@ -206,6 +208,16 @@ To install these versions, use the command for each module that you need:
 ```
 
 To get the newest release at a later time, use `@latest` in place of the version.
+
+## The ready-made kernel
+
+The ready-made `kernel` program (`cmd/kernel`) is not a module that you import. You install it, and you set it with environment variables:
+
+```sh
+go install github.com/gopcorn/kernel/cmd/kernel@latest
+```
+
+Its version is the version of the `kernel` module that it was built with. A binary that you install with `go install` shows `dev` for `kernel -version`. The release binaries for Linux show their version number. See [Run the two programs yourself](/reference/separate-process/).
 
 ## Minimum versions
 

@@ -152,28 +152,32 @@ go test -race ./...
 
 ## Step 3: Run it
 
-1. Start the server without the secret:
+A built-in guard runs in the kernel, so the kernel holds the secret. The features process does not need it.
+
+1. Start the kernel and the features process without the secret:
 
    ```sh
-   go run ./cmd/server
+   kernelctl dev
    ```
 
-   Result: the server does not start. A missing secret is a mistake that the kernel finds at startup:
+   Result: the kernel does not start. A missing secret is a mistake that the kernel finds at startup:
 
    ```text
-   feature payments: init: operation topup: guard secret: environment variable PAYMENTS_WEBHOOK_SECRET is not set
+   kernel: feature payments: init: operation topup: guard secret: environment variable PAYMENTS_WEBHOOK_SECRET is not set
    ```
 
-2. Make a secret and start the server. The secret must have 16 characters or more. Give the same secret to the payment provider:
+2. Make a secret and add it to `kernel.env`. The secret must have 16 characters or more. Give the same secret to the payment provider:
 
    ```sh
-   export PAYMENTS_WEBHOOK_SECRET=$(openssl rand -hex 24)
-   go run ./cmd/server
+   echo "PAYMENTS_WEBHOOK_SECRET=$(openssl rand -hex 24)" >> kernel.env
+   kernelctl dev
    ```
 
-3. In a terminal that has the same `PAYMENTS_WEBHOOK_SECRET`, send a signed top-up as the provider does:
+3. In a second terminal, load the same secret, then send a signed top-up as the provider does:
 
    ```sh
+   export $(grep '^PAYMENTS_WEBHOOK_SECRET=' kernel.env)
+
    BODY='{"ref":"pay-001","user":"alice","amount":2500}'
    TS=$(date +%s)
    SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$PAYMENTS_WEBHOOK_SECRET" | sed 's/^.* //')
@@ -255,4 +259,4 @@ Some providers do not sign their callbacks. For example, the M-Pesa Daraja API d
 
 ### Guards and a separate process
 
-Built-in guards run in the kernel, also when the features run in a separate process (chapter 12). Thus the secret is in the environment of the kernel, and the features process does not need it. A `Custom` guard runs in the features process.
+Built-in guards run in the kernel, not in your features process. Thus the secret is in the environment of the kernel (`kernel.env`), and the features process does not need it. A `Custom` guard runs in the features process.

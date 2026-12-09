@@ -358,7 +358,6 @@ func TestOrderCharges(t *testing.T) {
 ```
 
 ```sh
-go mod tidy
 go test -race ./...
 ```
 
@@ -372,10 +371,10 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
 
 ## Step 6: Run it
 
-1. Start the server (or send `SIGHUP` to a server that runs: it reads the keys file again):
+1. Start the kernel and the features process. If `kernelctl dev` runs, send `SIGHUP` to the kernel instead (`kill -HUP $(pgrep -x kernel)`): it reads the keys file again.
 
    ```sh
-   go run ./cmd/server
+   kernelctl dev
    ```
 
 2. Add money, then order:
@@ -424,7 +423,7 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
 
 ### Typed calls in one process
 
-`CallJSON` works everywhere, also when features run in a separate process (chapter 12). When all features run in one process, a feature can also give a Go interface to other features. Then the caller uses normal Go method calls.
+`CallJSON` works everywhere: between features in the same features process, and between features in different processes. When the features are in the same features process (as in this shop), a feature can also give a Go interface to other features. Then the caller uses normal Go method calls.
 
 1. Put the interface in a small package that both features import, for example `api/wallet.go`:
 
@@ -439,7 +438,7 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
    }
    ```
 
-2. The wallet implements `Provide`. The kernel calls `Provide` on all features before it calls `Init` on any feature:
+2. The wallet implements `Provide`. The features process calls `Provide` on all features before it calls `Init` on any feature:
 
    ```go
    func (Feature) Provide(h sdk.Host) error {
@@ -450,7 +449,7 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
    }
    ```
 
-   `gate()` returns an error when the wallet is switched off. Thus a typed call respects the switch too.
+   `gate()` returns an error when the wallet is switched off. Thus a typed call respects the switch too. The features process asks the kernel whether the wallet is on, and keeps a positive answer for one second.
 
 3. Another feature gets the service in `Init`:
 
@@ -459,8 +458,8 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
    err := wallet.Debit(ctx, r.Caller.Subject, 1200)
    ```
 
-- If no feature provides the service, the kernel does not start.
-- If two features require each other, the kernel does not start.
+- If no feature in the features process provides the service, the features process does not start. A feature in another process cannot provide it: use `CallJSON` for that.
+- If two features require each other, the features process does not start.
 - Typed calls do not go through `Dispatch`. Thus there is no timeout, circuit breaker or trace for each call.
 
 [Guide 2](/guides/two-features/) shows a full example.

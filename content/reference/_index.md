@@ -8,6 +8,8 @@ sidebar:
 
 This reference is a tutorial. You make one project, a small shop, from the start to the end. Each chapter adds one part of the kernel, and each chapter ends with something that you can run and test.
 
+The shop uses the **default layout**: your features run in their own program, next to the ready-made `kernel`. You do not write a `main` for the kernel. You set the kernel with environment variables. If you must put the kernel in your own program, chapter 15 shows how. The [options page](/options/) compares the two ways.
+
 When the kernel has more than one option for a task, the steps use one option. For example, the shop keeps its data in Postgres. The section **All options** at the end of each chapter tells about the other options, for example MariaDB, SQLite and MongoDB.
 
 ## What you make
@@ -17,11 +19,14 @@ When the kernel has more than one option for a task, the steps use one option. F
                              |                          |
                              v  HTTP :8080              v  signed webhook
         +-----------------------------------------------------------+
-        |                          kernel                           |
+        |                    kernel (ready-made)                    |
         |  sign-in, access levels, scopes, guards, limits, flags    |----- Postgres (data, outbox, flags)
         +-----------------------------------------------------------+----- Redis    (cache)
-            |           |           |            |            |  --------- Kafka    (events)
-         catalog      wallet      orders      notifier     payments
+                             | Unix socket (gRPC)          ---------------- Kafka    (events)
+        +-----------------------------------------------------------+
+        |                   features process (yours)                |
+        |   catalog     wallet     orders     notifier     payments |
+        +-----------------------------------------------------------+
 ```
 
 | Feature | What it does |
@@ -36,20 +41,21 @@ When the kernel has more than one option for a task, the steps use one option. F
 
 | Chapter | You add | You learn |
 | --- | --- | --- |
-| [1. Set up the project](set-up/) | A project that runs | `kernelctl`, the server, the admin API |
+| [1. Set up the project](set-up/) | A project that runs | `kernelctl`, the ready-made kernel, the features process, the admin API |
 | [2. Write your first feature](first-feature/) | `catalog` with a fixed list | Operations, `sdk.JSON`, validation, errors, unit tests |
 | [3. Keep data in the store](store/) | Staff add products | The store, transactions, the `Admin` access level |
 | [4. Sign in callers and control access](sign-in/) | API keys for a user and for staff | Sign-in, access levels, scopes |
-| [5. Keep data in Postgres](postgres/) | Postgres | Storage, schemas, durable switches |
+| [5. Keep data in Postgres](postgres/) | Postgres | Storage, schemas, SQL tables and migrations, durable switches |
 | [6. Cache data in Redis](cache/) | Redis | Cache key spaces |
 | [7. Make features call each other](calls/) | `wallet` and `orders` | Calls through the kernel, `Internal` operations, idempotency |
 | [8. Send events through Kafka](events/) | `notifier` | Events, the outbox, at-least-once delivery |
 | [9. Accept webhooks with guards](guards/) | `payments` | Guards, signatures, secrets |
 | [10. Control the kernel while it runs](control/) | Admin tokens and a policy | Switches, rollouts, tenants, policy, dashboard, audit |
 | [11. Prepare for production](production/) | Limits and tracing | Rate limits, circuit breakers, health, metrics, traces |
-| [12. Run features in a separate process](separate-process/) | A features process | The ready-made kernel, the socket, settings from the environment |
+| [12. Run the two programs yourself](separate-process/) | A deployment | The socket, the order of starting, every setting of the kernel |
 | [13. Test your features](testing/) | — | All the ways to test a feature |
 | [14. Quick reference](quick-reference/) | — | The `sdk` types, status codes and settings on one page |
+| [15. Put the kernel in your program](embedded/) | — | The embedded kernel: when to use it, and how |
 
 Do the chapters in sequence. Each chapter uses the result of the chapter before it.
 
@@ -63,6 +69,8 @@ Do the chapters in sequence. Each chapter uses the result of the chapter before 
 
 | Word | Meaning |
 | --- | --- |
+| Kernel | The ready-made `kernel` program. It does sign-in, access checks, storage, cache, events and the admin API. |
+| Features process | Your program (`cmd/features`). It runs your features and talks to the kernel over a Unix socket. |
 | Feature | A Go package that the kernel loads, for example `catalog`. It has a name and declares its operations. It imports only the `sdk` module. |
 | Operation | One thing that a caller can call, for example `catalog.get`. Each operation is `POST /v1/{feature}/{op}`. |
 | Host | All that a feature can use: the store, the cache, the bus, the logger and calls to other features. A feature gets to nothing else. |

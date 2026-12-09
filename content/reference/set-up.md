@@ -4,23 +4,39 @@ weight: 1
 type: docs
 ---
 
-In this chapter, you install `kernelctl`, make the project and run it.
+In this chapter, you install the two programs that you need, make the project and run it.
 
-## Step 1: Install kernelctl
+You use two programs at run time:
 
-`kernelctl` makes projects and features. It also controls a kernel while it runs.
+- **The kernel** is a ready-made program. You do not write it. It listens on port 8080, does sign-in and access checks, and keeps the data. You set it with environment variables.
+- **The features process** is your program. It runs your features. It talks to the kernel over a Unix socket.
 
-1. Install it:
+```
+curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
+```
+
+## Step 1: Install the programs
+
+1. Install `kernelctl`. It makes projects and features. It also controls a kernel while it runs:
 
    ```sh
    go install github.com/gopcorn/kernel/cmd/kernelctl@latest
    ```
 
-2. Make sure that it is v0.1.1 or later:
+2. Install the ready-made kernel:
+
+   ```sh
+   go install github.com/gopcorn/kernel/cmd/kernel@latest
+   ```
+
+3. Make sure that both work:
 
    ```sh
    kernelctl version
+   kernel -version
    ```
+
+   `kernel -version` shows `dev`. A kernel that you install with `go install` has no version number. The release binaries have one.
 
 ## Step 2: Make the project
 
@@ -35,11 +51,12 @@ In this chapter, you install `kernelctl`, make the project and run it.
 
    | File | What it is |
    | --- | --- |
-   | `cmd/server/main.go` | The server. It makes a kernel, loads the features and listens on port 8080. Only this file imports the `kernel` module. |
+   | `cmd/features/main.go` | The features process. It lists your features and connects them to the kernel. Only this file imports the `client` module. |
    | `features/hello/hello.go` | An example feature. |
    | `features/hello/hello_test.go` | A test of the example feature. |
+   | `kernel.env.example` | The settings of the kernel, as an example. The next chapters use it. |
    | `auth.example.yaml` | An example sign-in config. Chapter 4 uses sign-in. |
-   | `go.mod` | The module. It requires the newest `sdk` and `kernel`. |
+   | `go.mod` | The module. It requires the newest `sdk` and `client`. |
 
 2. Run the tests:
 
@@ -47,15 +64,17 @@ In this chapter, you install `kernelctl`, make the project and run it.
    go test ./...
    ```
 
-## Step 3: Run the server
+## Step 3: Run the kernel and the features
 
-1. Start the server. The admin token protects the admin API. It must have 16 characters or more:
+1. Start both programs:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   kernelctl dev
    ```
 
-   Result: the log shows `listening on :8080`. It also shows that `KERNEL_AUTH_CONFIG` is not set. That is correct for now: all callers are anonymous.
+   The command builds `cmd/features`, starts the kernel, and starts your features process. It stops both when you press Ctrl+C. In development, the admin token is `change-me-please-0123`. The admin token protects the admin API.
+
+   Result: the log of the kernel shows `listening`. The log of your features shows `feature joined the kernel`. It also shows that no sign-in is configured. That is correct for now: all callers are anonymous.
 
 2. In a second terminal, call the example operation:
 
@@ -75,9 +94,20 @@ In this chapter, you install `kernelctl`, make the project and run it.
 
 4. Open the dashboard at `http://localhost:8080/admin/ui`. Paste the admin token to sign in.
 
-5. Stop the server with Ctrl+C.
+5. Stop the programs with Ctrl+C in the first terminal.
 
 > **NOTE:** `kernelctl` sends its requests to `http://127.0.0.1:8080`. To control a kernel at another address, set `KERNEL_URL`, for example `KERNEL_URL=https://shop.example.com`.
+
+## Step 4: Know where the settings go
+
+The kernel reads its settings from environment variables. `kernelctl dev` also reads the file `kernel.env` in the project directory, if it exists. A variable that you set in your shell wins over the file. You use the file in the next chapters, for example:
+
+```sh
+DATABASE_URL=postgres://shop:shop@localhost:5432/shop?sslmode=disable
+REDIS_URL=redis://localhost:6379
+```
+
+`kernel.env` can contain secrets. Do not commit it. The project `.gitignore` already lists it.
 
 ## All options
 
@@ -87,12 +117,16 @@ In this chapter, you install `kernelctl`, make the project and run it.
 git clone https://github.com/gopcorn/kernel.git
 cd kernel
 make init
-go install ./cmd/kernelctl
+go install ./cmd/kernelctl ./cmd/kernel
 kernelctl new project github.com/acme/shop ~/src/shop --kernel-path "$PWD"
 ```
 
 **The project directory.** `kernelctl new project <module> [directory]` makes the project in the directory that you give. Without a directory, it uses the last part of the module name.
 
-**The listen address.** The server listens on `:8080`. To change it, set `ADDR`, for example `ADDR=:9000`.
+**The listen address.** The kernel listens on `:8080`. To change it, use `kernelctl dev --addr :9000`. For the kernel alone, use `kernel -addr :9000` or the variable `KERNEL_ADDR`.
 
-**Your own main.** `cmd/server/main.go` is normal Go code. You change it in the next chapters. You can also write a `main` from the start. The only necessary parts are `kernel.New`, `k.Use` for each feature, `k.Start` and an HTTP server for `k.Handler()`.
+**Another kernel binary.** `kernelctl dev` uses the first `kernel` on your `PATH`. To use another file, run `kernelctl dev --kernel ./kernel`.
+
+**Without kernelctl dev.** `kernelctl dev` only starts the two programs with the correct sockets. Chapter 12 shows how to start them yourself, as you do in production.
+
+**The kernel in your own program.** If you must change how the kernel is built, use `kernelctl new project --embedded`. Chapter 15 tells when and how.

@@ -224,7 +224,9 @@ func (Feature) Init(h sdk.Host) error {
 }
 ```
 
-## Step 2: Write one `main` for the features process
+## Step 2: The features process
+
+`kernelctl new feature` adds each feature to `cmd/features/main.go`. The file looks like this:
 
 ```go
 package main
@@ -236,9 +238,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/acme/shop/notifier"
-	"github.com/acme/shop/orders"
-	"github.com/acme/shop/wallet"
+	"github.com/acme/shop/features/notifier"
+	"github.com/acme/shop/features/orders"
+	"github.com/acme/shop/features/wallet"
 	"github.com/gopcorn/kernel/client"
 )
 
@@ -248,7 +250,11 @@ func main() {
 	err := client.Run(ctx, client.Config{
 		KernelSocket: os.Getenv("KERNEL_SOCKET"),
 		OwnSocket:    os.Getenv("FEATURES_SOCKET"),
-	}, wallet.Feature{}, orders.Feature{}, notifier.Feature{})
+	},
+		wallet.Feature{},
+		orders.Feature{},
+		notifier.Feature{},
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -261,31 +267,31 @@ The ready-made kernel reads all of its settings from the environment. Postgres i
 
 1. Start the services. To start them on your computer, run `make dev-up` in a checkout of the kernel repository. The command shows the variables to export. Or use your own services.
 
-2. Copy `auth.yaml` and `api-keys.yaml` from Guide 2 into the directory where you start the kernel.
+2. Copy `auth.yaml` and `api-keys.yaml` from Guide 2 into the project directory.
 
-3. Set the environment:
-
-   ```sh
-   export DATABASE_URL=postgres://postgres:pw@localhost:5432/postgres   # store, migrations, outbox
-   export REDIS_URL=redis://localhost:6379                              # cache
-   export KAFKA_BROKERS=localhost:9092                                  # events (or RABBITMQ_URL, NATS_URL)
-   export KERNEL_ADMIN_TOKEN=change-me-please-0123
-   export KERNEL_AUTH_CONFIG=$PWD/auth.yaml                             # sign-in from Guide 2
-   ```
-
-4. Start the kernel first. `-expect 3` is the number of features that connect:
+3. Put the settings in `kernel.env`:
 
    ```sh
-   ./kernel -addr :8080 -socket /run/kernel/kernel.sock -expect 3 -wait 30s &
+   DATABASE_URL=postgres://postgres:pw@localhost:5432/postgres   # store, migrations, outbox
+   REDIS_URL=redis://localhost:6379                              # cache
+   KAFKA_BROKERS=localhost:9092                                  # events (or RABBITMQ_URL, NATS_URL)
+   KERNEL_AUTH_CONFIG=auth.yaml                                  # sign-in from Guide 2
    ```
 
-5. Start the features process:
+4. Start the kernel and the features process:
 
    ```sh
-   KERNEL_SOCKET=/run/kernel/kernel.sock FEATURES_SOCKET=/run/kernel/features.sock go run ./cmd/features
+   kernelctl dev
    ```
 
-   Result: `GET /readyz` answers 200 after the three features connect.
+   Result: `GET /readyz` answers 200 after the three features connect. The kernel waits for all features of the features process. It needs no count.
+
+In production, you start the two programs yourself. Start the kernel first:
+
+```sh
+./kernel -addr :8080 -socket /run/kernel/kernel.sock &
+KERNEL_SOCKET=/run/kernel/kernel.sock FEATURES_SOCKET=/run/kernel/features.sock ./features
+```
 
 > **CAUTION:** If the kernel restarts, restart the features process after it.
 
@@ -321,8 +327,8 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 
 ## Limits of a features process
 
-- Features in a separate process call each other with `sdk.CallJSON` or `h.Call`. Typed calls (`sdk.Provide` and `sdk.Require`) work only in one process.
-- SQL (`tx.(sdk.SQL)` inside `InTx`) is not available there. A feature that needs its own SQL tables must run in the kernel process. Load it with `k.Use`, and give its migrations with `h.Schema`. See [section 6](/reference/postgres/).
+- Features in different processes call each other with `sdk.CallJSON` or `h.Call`. Typed calls (`sdk.Provide` and `sdk.Require`) work between features in the same features process.
+- SQL (`tx.(sdk.SQL)` inside `InTx`) runs on the kernel, on the connection of the transaction. One query returns 10,000 rows or fewer. Use `LIMIT` for more.
 - To call a third-party API, for example a payment provider, use your own HTTP client in the feature. Use the `ctx` of the handler for the timeout. Only the store, cache and bus go through the kernel.
 
 ## Watch and control it

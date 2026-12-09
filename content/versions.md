@@ -11,12 +11,12 @@ The kernel repository has several Go modules. Each module has its own version an
 | Module | Version | You use it to |
 | --- | --- | --- |
 | `sdk` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/sdk/v0.1.4) | Write features. Features import only this module. |
-| `kernel` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/kernel/v0.1.3) | Make a kernel in your own `main`. The package `kernel/auth` reads sign-in configs. |
+| `kernel` | [v0.1.3](https://github.com/gopcorn/kernel/releases/tag/kernel/v0.1.3) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
 | `adapters` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/adapters/v0.1.2) | Connect to storage, a cache, brokers and tracing. |
-| `client` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.4) | Run features in a separate process. |
+| `client` | [v0.1.4](https://github.com/gopcorn/kernel/releases/tag/client/v0.1.4) | Run your features in their own process, next to the ready-made kernel. |
 | `conformance` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/conformance/v0.1.2) | Test a kernel build. |
 | `proto` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/proto/v0.1.2) | Read and write the messages between the kernel and a features process. |
-| `cmd/kernelctl` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.2) | Make projects and features, and control a running kernel. |
+| `cmd/kernelctl` | [v0.1.2](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v0.1.2) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
 
 To install these versions, use the command for each module that you need:
 
@@ -31,6 +31,16 @@ go install github.com/gopcorn/kernel/cmd/kernelctl@v0.1.2
 ```
 
 To get the newest release at a later time, use `@latest` in place of the version.
+
+## The ready-made kernel
+
+The ready-made `kernel` program (`cmd/kernel`) is not a module that you import. You install it, and you set it with environment variables:
+
+```sh
+go install github.com/gopcorn/kernel/cmd/kernel@latest
+```
+
+Its version is the version of the `kernel` module that it was built with. A binary that you install with `go install` shows `dev` for `kernel -version`. The release binaries for Linux show their version number. See [Run the two programs yourself](/reference/separate-process/).
 
 ## Minimum versions
 

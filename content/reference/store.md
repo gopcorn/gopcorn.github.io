@@ -19,7 +19,7 @@ Each feature has its own store. It is a key-value store:
 
 `sdk.GetJSON[T]` and `sdk.PutJSON` read and write JSON values. They work on the store and on a transaction.
 
-A feature cannot read the store of another feature. The kernel gives each feature its own place: its own schema in Postgres, its own database in MariaDB, or its own file in SQLite. In this chapter, the store is in memory. Chapter 5 moves it to Postgres. The feature code does not change.
+A feature cannot read the store of another feature. The kernel gives each feature its own place: its own schema in Postgres, its own database in MariaDB, or its own file in SQLite. In this chapter, the store is in memory, in the kernel. Chapter 5 moves it to Postgres. The feature code does not change.
 
 ## Step 1: Change the catalog
 
@@ -207,18 +207,21 @@ func TestAddThenGet(t *testing.T) {
 }
 ```
 
-Run the tests:
+This test makes a real kernel, so the project needs the `kernel` module. Get it, then run the tests:
 
 ```sh
+go get github.com/gopcorn/kernel/kernel@latest
 go test -race ./...
 ```
 
+Only the test imports the `kernel` module. The features process does not.
+
 ## Step 3: Run it
 
-1. Start the server:
+1. Start the kernel and the features process:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   kernelctl dev
    ```
 
 2. Call the operations:
@@ -231,9 +234,9 @@ go test -race ./...
    # 401 {"error":{"code":"unauthorized","message":"sign in first"}}
    ```
 
-   The catalog is empty, and nobody can add products. The server does not know who calls, so all callers are anonymous. Chapter 4 adds sign-in.
+   The catalog is empty, and nobody can add products. The kernel does not know who calls, so all callers are anonymous. Chapter 4 adds sign-in.
 
-> **NOTE:** The data is in memory. It goes away when the server stops. Chapter 5 keeps it in Postgres.
+> **NOTE:** The data is in memory, in the kernel. It goes away when the kernel stops. Chapter 5 keeps it in Postgres.
 
 ## All options
 
@@ -241,4 +244,4 @@ go test -race ./...
 
 **Keys for each tenant.** If your callers belong to customer organisations (tenants), put the tenant at the start of each key, for example `r.Caller.Tenant + ":product:" + id`. Then the data of each tenant stays apart. Chapter 10 tells about tenants.
 
-**Transactions on Postgres.** On Postgres, the kernel opens one transaction for each request, before the handler. It commits the transaction when the handler succeeds. `InTx` in a handler is then part of that transaction.
+**Transactions on Postgres.** On Postgres, the kernel opens one transaction for each request, before the handler, when the feature runs in the kernel process. It commits the transaction when the handler succeeds. For a feature in a features process, `InTx` is one transaction on the kernel for the time of the call, and each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.

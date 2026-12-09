@@ -14,10 +14,10 @@ In this chapter, you write the `catalog` feature. It shows a fixed list of produ
    kernelctl new feature catalog
    ```
 
-   Result: the command makes `features/catalog/` and adds the feature to `cmd/server/main.go`:
+   Result: the command makes `features/catalog/` and adds the feature to the list in `cmd/features/main.go`:
 
    ```go
-   must(k.Use(catalog.Feature{}))
+   catalog.Feature{},
    ```
 
 2. Replace the contents of `features/catalog/catalog.go` with this code:
@@ -100,7 +100,7 @@ In this chapter, you write the `catalog` feature. It shows a fixed list of produ
 A feature is a Go value with two methods:
 
 - `Name()` gives the name of the feature. The name is the first part of each URL: `/v1/catalog/...`. Each feature must have a different name.
-- `Init(h sdk.Host)` declares the operations. The kernel calls it one time, when it starts.
+- `Init(h sdk.Host)` declares the operations. The features process calls it one time, when it starts.
 
 `Version()` is optional. `kernelctl features`, the catalog and the dashboard show it.
 
@@ -116,7 +116,7 @@ Each `sdk.Op` is one operation:
 `sdk.JSON` changes a typed function into a handler. It does these steps:
 
 1. It decodes the request body into the request type. A body that is not JSON gets 400 `bad_request`. An empty body gives the zero value.
-2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. Thus return a plain error, for example `errors.New("id is required")`. To give another status, return an `sdk.Err` from `Validate`, for example `sdk.Err(400, "missing_id", "id is required")`. This needs `sdk` v0.1.4 or later.
+2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. Thus return a plain error, for example `errors.New("id is required")`.
 3. It calls your function.
 4. It encodes your answer as JSON with status 200. If your function returns an error from `sdk.Err(status, code, message)`, the caller gets that status and the JSON `{"error":{"code":...,"message":...}}`. Another error gives 500 `internal`. The kernel logs the details, but the caller does not see them.
 
@@ -163,10 +163,10 @@ go test -race ./...
 
 ## Step 4: Run it
 
-1. Start the server:
+1. Start the kernel and the features process:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   kernelctl dev
    ```
 
 2. In a second terminal, call the operations. Each comment shows the answer:
@@ -201,7 +201,7 @@ go test -race ./...
    kernelctl features on catalog
    ```
 
-   The switch works while the server runs. You do not change code. Chapter 10 tells about switches for one tenant and for a share of users.
+   The switch works while the kernel runs. You do not change code. Chapter 10 tells about switches for one tenant and for a share of users.
 
 4. Look at the operations:
 
@@ -242,14 +242,8 @@ If a handler returns status `0`, the kernel sends `200`. `sdk.Fail(status, code,
 | `Caller` | Who calls. Chapter 4 uses it. |
 | `Headers` | Only the headers that the operation lists in `Op.Headers`. Chapter 9 uses it. |
 
-**The context.** Each handler gets a `context.Context`. The kernel cancels it when the timeout ends (10 seconds by default, 5 seconds in the project server). Give the context to each call that can wait, for example a database call or an HTTP call. Go cannot stop a function from outside.
+**The context.** Each handler gets a `context.Context`. The kernel cancels it when the timeout ends (10 seconds by default; set `KERNEL_TIMEOUT` to change it). Give the context to each call that can wait, for example a database call or an HTTP call. Go cannot stop a function from outside.
 
 **The logger.** `h.Log()` gives a `*slog.Logger` for the feature. Each line has the name of the feature and the request ID. Use the `...Context` methods, for example `h.Log().InfoContext(ctx, "added", "id", id)`.
 
-**Register a feature without k.Use.** A feature package can register itself:
-
-```go
-func init() { sdk.Register(Feature{}) }
-```
-
-Then add a blank import, for example `import _ "github.com/acme/shop/features/catalog"`, to your `main`. `k.Start()` loads all registered features in name order. `sdk.Register` panics if a name is empty or if two features have the same name.
+**Where the features are listed.** `cmd/features/main.go` lists the features in the call to `client.Run`. `kernelctl new feature` adds each new feature to that list. If you write the line yourself, add the import and one line, for example `catalog.Feature{},`. The features process loads the features in the order of the list. In an embedded kernel (chapter 15), you use `k.Use(feature)` in place of the list.

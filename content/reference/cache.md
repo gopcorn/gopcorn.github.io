@@ -176,43 +176,19 @@ Run the tests. They use a cache in memory:
 go test -race ./...
 ```
 
-## Step 2: Use Redis in the server
+## Step 2: Tell the kernel to use Redis
 
-1. In `cmd/server/main.go`, add the import:
+Add the address of Redis to `kernel.env`:
 
-   ```go
-   "github.com/gopcorn/kernel/adapters/redis"
-   ```
+```sh
+REDIS_URL=redis://localhost:6379
+```
 
-2. Add this code immediately before the line `k := kernel.New(opts...)`:
-
-   ```go
-   // Redis keeps the cache. Without it, the cache is in memory.
-   if url := os.Getenv("REDIS_URL"); url != "" {
-   	rdb, err := redis.Open(url)
-   	must(err)
-   	defer rdb.Close()
-   	opts = append(opts,
-   		kernel.WithCache(redis.New(rdb)),
-   		kernel.WithReadinessCheck("redis", func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
-   	)
-   }
-   ```
-
-3. Update the module file:
-
-   ```sh
-   go mod tidy
-   ```
+With `REDIS_URL`, the kernel keeps the cache of all features in Redis, and `GET /readyz` answers 503 when Redis does not answer. Your features process does not connect to Redis.
 
 ## Step 3: Run it
 
-1. Start the server with `REDIS_URL` too:
-
-   ```sh
-   export REDIS_URL=redis://localhost:6379
-   go run ./cmd/server
-   ```
+1. Restart `kernelctl dev`.
 
 2. Get a product, then look in Redis:
 
@@ -235,8 +211,8 @@ go test -race ./...
 h.Keys(sdk.KeySpace{Name: "settings", Persistent: true})
 ```
 
-A mistake in a space, or `h.Key` for a space that is not declared, stops the kernel at startup.
+A mistake in a space, or `h.Key` for a space that is not declared, stops the features process at startup.
 
-**Valkey.** Valkey uses the same protocol as Redis. `redis.Open` accepts `redis://`, `rediss://` (TLS), `valkey://` and `valkeys://` (TLS) URLs.
+**Valkey.** Valkey uses the same protocol as Redis. Set `VALKEY_URL` in place of `REDIS_URL`. The URL can use `redis://`, `rediss://` (TLS), `valkey://` or `valkeys://` (TLS). Set only one of the two variables.
 
-**No cache server.** Without `kernel.WithCache`, the cache is in memory, in each kernel process. Each process has its own copy.
+**No cache server.** Without `REDIS_URL` or `VALKEY_URL`, the cache is in memory, in the kernel process. Each kernel process has its own copy.

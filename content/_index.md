@@ -8,11 +8,25 @@ A feature is a normal Go package, for example deposits, a wallet or withdrawals.
 
 You can switch features on and off while the kernel runs, with an admin API, the `kernelctl` command or the dashboard.
 
+## Choose how to use it
+
+You have two ways to run your features. The first way is the default.
+
+| | Default: a features process and the ready-made kernel | Embedded: the kernel in your program |
+| --- | --- | --- |
+| You run | The `kernel` binary and your own program (`cmd/features`) | One program (`cmd/server`) with `kernel.New` |
+| You write | Features only. You set the kernel with environment variables. | Features and the `main` of the kernel |
+| Start with | `kernelctl new project` | `kernelctl new project --embedded` |
+| Best for | Most projects. The kernel has the database password and the broker address, and your code does not. A kernel update is a new binary. | Your own sign-in code, your own storage adapter, or one binary to deploy |
+
+[Compare the two ways](/options/) and see what to do for your case.
+
 ## Start here
 
 {{< cards >}}
-  {{< card link="/getting-started/" title="Getting started" icon="play" subtitle="Make a project with one feature and run it in five minutes." >}}
-  {{< card link="/guides/" title="Guides" icon="book-open" subtitle="Three guides, from one feature to a project with Postgres, Redis and Kafka." >}}
-  {{< card link="/reference/" title="Reference" icon="code" subtitle="Each part of the kernel in detail: features, sign-in, storage, the admin API." >}}
+  {{< card link="/options/" title="Ways to use the kernel" icon="switch-horizontal" subtitle="Compare the default layout with the embedded kernel, and choose how to start." >}}
+  {{< card link="/getting-started/" title="Getting started" icon="play" subtitle="Make a project with kernelctl and run it in five minutes." >}}
+  {{< card link="/reference/" title="Tutorial" icon="code" subtitle="Build a shop, from one feature to features that talk to each other, with sign-in, Postgres, Redis and Kafka." >}}
+  {{< card link="/guides/" title="Guides" icon="book-open" subtitle="Three short guides, from one feature to a project with services." >}}
   {{< card link="/versions/" title="Versions" icon="tag" subtitle="The current release of each module, and the minimum versions." >}}
 {{< /cards >}}

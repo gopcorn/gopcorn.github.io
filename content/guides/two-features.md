@@ -20,7 +20,7 @@ POST /v1/orders/place  ->  kernel  ->  orders  --wallet.Debit-->  kernel  ->  wa
 
 ## Step 1: Make the two features
 
-1. Make the features and add them to `cmd/server/main.go`:
+1. Make the features and add them to `cmd/features/main.go`:
 
    ```sh
    kernelctl new feature wallet
@@ -373,10 +373,10 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
 
 ## Step 7: Run it and call it
 
-1. Start the server with the sign-in config:
+1. Start the kernel with the sign-in config. Stop `kernelctl dev` first if it runs:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 KERNEL_AUTH_CONFIG=auth.yaml go run ./cmd/server
+   KERNEL_AUTH_CONFIG=$PWD/auth.yaml kernelctl dev
    ```
 
    Result: the log shows `sign-in providers: [keys]`.
@@ -407,8 +407,8 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
    # 403 {"error":{"code":"forbidden","message":"you may not call this operation"}}
    ```
 
-3. Change the keys without a restart. Edit `api-keys.yaml`, then send `SIGHUP` to the server process. If the new file has an error, the server keeps the old keys and logs the error.
+3. Change the keys without a restart. Edit `api-keys.yaml`, then send `SIGHUP` to the kernel process. If the new file has an error, the server keeps the old keys and logs the error.
 
 > **NOTE:** API keys are good for this guide and for machine clients. For people who sign in through a login page, use a `jwt` provider with your identity provider. See [Sign-in](/reference/sign-in/).
 
-Typed calls work only when the two features are in the same process. To put features in different processes, use untyped calls. Guide 3 shows how.
+The two features run in one features process, so typed calls work between them. If you put a feature in another process, call it with `sdk.CallJSON` or `h.Call`. Guide 3 shows how.

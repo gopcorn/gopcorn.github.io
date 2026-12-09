@@ -164,15 +164,21 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
 
 ## Step 3: Run it
 
-1. Start the server with the sign-in config. The server in your project reads it from `KERNEL_AUTH_CONFIG`:
+1. Give the sign-in config to the kernel. Make the file `kernel.env` in the project directory:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 KERNEL_AUTH_CONFIG=auth.yaml go run ./cmd/server
+   KERNEL_AUTH_CONFIG=auth.yaml
    ```
 
-   Result: the log shows `sign-in providers: [keys]`.
+2. Start the kernel and the features process. Stop `kernelctl dev` first if it runs:
 
-2. In the terminal that has the keys, add products. Each comment shows the answer:
+   ```sh
+   kernelctl dev
+   ```
+
+   Result: the log of the kernel shows `sign-in providers` and the name `keys`.
+
+3. In the terminal that has the keys, add products. Each comment shows the answer:
 
    ```sh
    # No key: the caller is anonymous.
@@ -201,7 +207,7 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
    # 200 {"products":[{"id":"book","name":"A book","price":1200},{"id":"pen","name":"A pen","price":150}]}
    ```
 
-3. Look at the access columns:
+4. Look at the access columns:
 
    ```sh
    KERNEL_ADMIN_TOKEN=change-me-please-0123 kernelctl ops catalog
@@ -214,7 +220,7 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
    catalog  list       public  -              -       -
    ```
 
-**Change the keys without a restart.** Edit `api-keys.yaml`, then send `SIGHUP` to the server process. If the new file has an error, the server keeps the old keys and logs the error. Chapter 7 does this.
+**Change the keys without a restart.** Edit `api-keys.yaml`, then send `SIGHUP` to the kernel process, for example `kill -HUP $(pgrep -x kernel)`. If the new file has an error, the kernel keeps the old keys and logs the error. Chapter 10 does this.
 
 ## All options
 
@@ -282,11 +288,11 @@ Cost of each request on one laptop core: HS256 approximately 1.2 µs, RS256 appr
 
 ### Headers that features cannot read
 
-The project server calls `kernel.WithProtectedHeaders(chain.CredentialHeaders()...)`. Then no operation can read the API key header or the gateway headers. `Authorization`, `Cookie` and `Proxy-Authorization` are always protected.
+The ready-made kernel protects the credential headers of your sign-in config. Then no operation can read the API key header or the gateway headers. `Authorization`, `Cookie` and `Proxy-Authorization` are always protected.
 
 ### Your own sign-in function
 
-You can give the kernel your own function in place of a config:
+If you put the kernel in your own program (chapter 15), you can give the kernel your own function in place of a config:
 
 ```go
 kernel.WithAuthenticate(func(r *http.Request) sdk.Caller {

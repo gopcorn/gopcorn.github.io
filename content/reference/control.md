@@ -4,46 +4,20 @@ weight: 10
 type: docs
 ---
 
-In this chapter, you give each person who operates the shop their own admin token. Then you switch features for one tenant and for a share of users, and you make an operation stricter with a policy file. You do all of this while the server runs.
+In this chapter, you give each person who operates the shop their own admin token. Then you switch features for one tenant and for a share of users, and you make an operation stricter with a policy file. You do all of this while the kernel runs.
 
 ## Step 1: Give each person an admin token
 
 One admin token for all people is dangerous: everybody can do everything, and the audit log cannot tell who did what. Give each person or tool its own token, with only the scopes that it needs.
 
-1. In `cmd/server/main.go`, add `"encoding/json"` to the imports. Add this function at the end of the file:
+1. The kernel reads two files that you make in this step. Tell it where they are. Add these lines to `kernel.env`:
 
-   ```go
-   // loadAdminTokens reads a JSON list of admin tokens:
-   //
-   //	[{"name": "ops", "token": "...", "scopes": ["read", "flags:write"]}]
-   func loadAdminTokens(path string) []kernel.AdminToken {
-   	data, err := os.ReadFile(path)
-   	must(err)
-   	var tokens []kernel.AdminToken
-   	must(json.Unmarshal(data, &tokens))
-   	for _, t := range tokens {
-   		if t.Name == "" || len(t.Token) < 16 {
-   			log.Fatalf("%s: each token needs a name and 16 characters or more", path)
-   		}
-   	}
-   	return tokens
-   }
+   ```sh
+   KERNEL_ADMIN_TOKENS_FILE=admin-tokens.json
+   KERNEL_POLICY_FILE=policy.yaml
    ```
 
-2. Add this code immediately before the line `if path := os.Getenv("KERNEL_FLAGS_FILE"); path != "" {`:
-
-   ```go
-   // More admin tokens, each with its own name and scopes.
-   if path := os.Getenv("KERNEL_ADMIN_TOKENS_FILE"); path != "" {
-   	opts = append(opts, kernel.WithAdminTokens(loadAdminTokens(path)...))
-   }
-   // A policy file makes operations stricter without a code change.
-   if path := os.Getenv("KERNEL_POLICY_FILE"); path != "" {
-   	opts = append(opts, kernel.WithPolicyFile(path))
-   }
-   ```
-
-3. Make the tokens file, `admin-tokens.json`:
+2. Make the tokens file, `admin-tokens.json`:
 
    ```sh
    cat > admin-tokens.json <<EOF
@@ -54,7 +28,6 @@ One admin token for all people is dangerous: everybody can do everything, and th
    ]
    EOF
    ```
-
    | Admin scope | Lets the token |
    | --- | --- |
    | `*` | Do all admin actions. `KERNEL_ADMIN_TOKEN` has this scope. |
@@ -66,7 +39,7 @@ One admin token for all people is dangerous: everybody can do everything, and th
 
    > **WARNING:** This file contains the tokens. Do not commit it.
 
-4. Make the policy file, `policy.yaml`. It makes `orders.place` stricter: a user now needs the scope `orders:place`:
+3. Make the policy file, `policy.yaml`. It makes `orders.place` stricter: a user now needs the scope `orders:place`:
 
    ```yaml
    operations:
@@ -74,11 +47,10 @@ One admin token for all people is dangerous: everybody can do everything, and th
        requires: [orders:place]   # a user now needs this scope to order
    ```
 
-5. Start the server with the two files:
+4. Restart the kernel and the features process:
 
    ```sh
-   export KERNEL_ADMIN_TOKENS_FILE=admin-tokens.json KERNEL_POLICY_FILE=policy.yaml
-   go run ./cmd/server
+   kernelctl dev
    ```
 
 ## Step 2: Try the admin scopes
@@ -109,11 +81,11 @@ One admin token for all people is dangerous: everybody can do everything, and th
    # {"name":"viewer","scopes":["read"]}
    ```
 
-3. Look at the log. Each admin action and each refusal is an audit line with the name of the token, never the token:
+3. Look at the log of the kernel. Each admin action and each refusal is an audit line with the name of the token, never the token:
 
    ```text
-   INFO audit audit=true actor=viewer action=admin.denied ... detail_path=/admin/features/orders detail_need=flags:write
-   INFO audit audit=true actor=orders-team action=flag.set feature=orders outcome=ok ... detail_from=true detail_to=false
+   {"level":"INFO","msg":"audit","audit":true,"actor":"viewer","action":"admin.denied","outcome":"forbidden","detail_path":"/admin/features/orders","detail_need":"flags:write",...}
+   {"level":"INFO","msg":"audit","audit":true,"actor":"orders-team","action":"flag.set","feature":"orders","outcome":"ok","detail_from":"true","detail_to":"false",...}
    ```
 
 For the next steps, use the `ops` token:
@@ -155,14 +127,18 @@ export KERNEL_ADMIN_TOKEN=$OPS
        scopes: [orders:place]
    ```
 
-4. Send `SIGHUP` to the server process, so that it reads the keys again. Then order:
+4. Send `SIGHUP` to the kernel process, so that it reads the keys again. Then order:
+
+   ```sh
+   kill -HUP $(pgrep -x kernel)
+   ```
 
    ```sh
    curl -XPOST localhost:8080/v1/orders/place -H "X-Api-Key: $ALICE_KEY" -H "Idempotency-Key: order-0201" -d '{"product":"book"}'
    # 200 {"id":"order-0201","user":"alice","product":"book","price":1200}
    ```
 
-5. Change the policy while the server runs. Put a mistake in `policy.yaml`, for example `access: public`, then reload:
+5. Change the policy while the kernel runs. Put a mistake in `policy.yaml`, for example `access: public`, then reload:
 
    ```sh
    kernelctl policy reload
@@ -280,4 +256,4 @@ An unknown token gets 401. A known token without the scope gets 403.
 
 ### The audit log
 
-By default, audit lines go to the log of the kernel with `audit=true`. To send them somewhere else, implement `kernel.AuditSink` (one method, `Record(ctx, kernel.AuditEvent)`) and give it to `kernel.WithAuditSink`. Each event has the time, the name of the token, the action, the feature, the outcome, the request ID, the address and details such as the old and new values. The ready-made kernel writes the events as JSON lines to the file in `KERNEL_AUDIT_LOG`.
+By default, audit lines go to the log of the kernel with `audit=true`. To write them to a file as well, set `KERNEL_AUDIT_LOG=audit.jsonl`: the kernel writes one JSON line for each event. Each event has the time, the name of the token, the action, the feature, the outcome, the request ID, the address and details such as the old and new values. In an embedded kernel, you can implement `kernel.AuditSink` (one method, `Record(ctx, kernel.AuditEvent)`) and give it to `kernel.WithAuditSink`.

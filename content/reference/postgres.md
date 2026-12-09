@@ -4,7 +4,7 @@ weight: 5
 type: docs
 ---
 
-In this chapter, the kernel keeps the data in Postgres. Then the products and the on/off switches stay after a restart. You change only `cmd/server/main.go`. The features do not change.
+In this chapter, the kernel keeps the data in Postgres. Then the products and the on/off switches stay after a restart. You change only the settings of the kernel. The features do not change.
 
 ## Step 1: Start the services
 
@@ -51,63 +51,30 @@ This chapter and the next ones use Postgres, Redis and Kafka. Docker Compose sta
 
    Result: the three containers are `Healthy`.
 
-## Step 2: Add the adapters module
+## Step 2: Tell the kernel to use Postgres
 
-The `adapters` module connects the kernel to Postgres, Redis, Kafka and other services. Only `cmd/server` imports it. The features never import it.
+The kernel connects to Postgres. Your features process does not. It has no database password.
+
+Add the address of the database to `kernel.env` in the project directory:
 
 ```sh
-go get github.com/gopcorn/kernel/adapters@latest
+KERNEL_AUTH_CONFIG=auth.yaml
+DATABASE_URL=postgres://shop:shop@localhost:5432/shop?sslmode=disable
 ```
 
-## Step 3: Use Postgres in the server
+With `DATABASE_URL`, the kernel does these things:
 
-1. In `cmd/server/main.go`, add the import:
+- It gives the store of each feature to Postgres: one schema and one database role for each feature.
+- It keeps the on/off switches in Postgres, in the table `kernel.flags`. Then all kernels that use the database share them.
+- It makes `GET /readyz` answer 503 when Postgres does not answer.
+- It makes an outbox table for events. Chapter 8 uses it.
 
-   ```go
-   "github.com/gopcorn/kernel/adapters/postgres"
-   ```
+## Step 3: Run it
 
-2. Add this code immediately before the line `k := kernel.New(opts...)`:
-
-   ```go
-   // Postgres keeps the data of each feature in its own schema, and the
-   // on/off switches in the table kernel.flags.
-   if url := os.Getenv("DATABASE_URL"); url != "" {
-   	ctx := context.Background()
-   	pool, err := postgres.Open(ctx, url, 10)
-   	must(err)
-   	defer pool.Close()
-   	store := postgres.New(pool)
-   	flags := postgres.NewFlags(store)
-   	must(flags.Setup(ctx))
-   	opts = append(opts,
-   		kernel.WithStorage(store),
-   		kernel.WithFlagStore(flags),
-   		kernel.WithReadinessCheck("postgres", func(ctx context.Context) error { return pool.Ping(ctx) }),
-   	)
-   }
-   ```
-
-   This code does three things:
-
-   - `kernel.WithStorage` gives the store of each feature to Postgres.
-   - `kernel.WithFlagStore` keeps the on/off switches in Postgres. Then all kernels that use the database share them.
-   - `kernel.WithReadinessCheck` makes `GET /readyz` answer 503 when Postgres does not answer.
-
-3. Update the module file:
+1. Start the kernel and the features process. `kernelctl dev` reads `kernel.env`:
 
    ```sh
-   go mod tidy
-   ```
-
-## Step 4: Run it
-
-1. Start the server with `DATABASE_URL`:
-
-   ```sh
-   export KERNEL_ADMIN_TOKEN=change-me-please-0123 KERNEL_AUTH_CONFIG=auth.yaml
-   export DATABASE_URL='postgres://shop:shop@localhost:5432/shop?sslmode=disable'
-   go run ./cmd/server
+   kernelctl dev
    ```
 
 2. Add a product and switch `hello` off:
@@ -117,7 +84,7 @@ go get github.com/gopcorn/kernel/adapters@latest
    kernelctl features off hello
    ```
 
-3. Stop the server with Ctrl+C, then start it again with the same command.
+3. Stop `kernelctl dev` with Ctrl+C, then start it again.
 
 4. Look at the data:
 
@@ -155,7 +122,7 @@ go get github.com/gopcorn/kernel/adapters@latest
 
 ### Your own SQL tables and migrations
 
-The key-value store is enough for the shop. When a feature needs queries, for example "all reviews of a product", it can have its own SQL tables. It gives its SQL migrations to the kernel in `Init`. The kernel applies them at startup, before the server accepts requests.
+The key-value store is enough for the shop. When a feature needs queries, for example "all reviews of a product", it can have its own SQL tables. It gives its SQL migrations to the kernel in `Init`. The features process sends them to the kernel, and the kernel applies them at startup, before it accepts requests. The SQL statements of the feature run on the kernel. The features process has no database connection.
 
 This example is a `reviews` feature. It has two migrations: the first makes the table, and a later one adds a column.
 
@@ -313,7 +280,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    }
    ```
 
-5. Start the server, then call the operations:
+5. Restart `kernelctl dev`, then call the operations:
 
    ```sh
    curl -XPOST localhost:8080/v1/reviews/add -H "X-Api-Key: $ALICE_KEY" -d '{"product":"book","stars":4}'
@@ -358,12 +325,14 @@ Rules for migrations:
 Rules for SQL in a handler:
 
 - Get SQL from the transaction: `tx.(sdk.SQL)` inside `h.Store().InTx`. It has `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`.
-- The `Store` itself does not give SQL: `h.Store().(sdk.SQL)` fails. The rows of a query must not outlive their transaction.
 - Validate the input before you write it. A constraint of the table also refuses bad values, but the caller then gets 500 `internal`.
 - A storage without SQL (MongoDB) does not give `sdk.SQL`, and the kernel refuses migrations at startup.
-- A feature with SQL must run in the kernel process. It cannot run in a separate features process (chapter 12).
+- The statements run on the kernel, on the connection of the transaction. If `InTx` returns an error, the kernel rolls back the SQL together with the key-value changes.
+- A `Query` sends all rows to the features process in one message. It sends 10,000 rows or fewer. Use `LIMIT` and read a larger result in pages.
+- A query that finds no row with `QueryRow(...).Scan` gives an error for which `errors.Is(err, sdk.ErrNotFound)` is true. This is also true for the original error of the database (`pgx.ErrNoRows` or `sql.ErrNoRows`), in the kernel process and in a features process.
+- A column of a type that the socket does not know, for example a Postgres `numeric`, comes back as text. Cast it in the query, for example `avg(stars)::float8`. Times come back in UTC.
 
-**The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses, so keep the files for one database in the feature.
+**The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses, so keep the files for one database in the feature. To use another database, change the settings of the kernel (`MARIADB_DSN` or `SQLITE_DIR` in place of `DATABASE_URL`). You do not change the features process.
 
 {{< tabs >}}
 {{< tab name="Postgres" >}}
@@ -465,23 +434,23 @@ SELECT author, stars, comment FROM reviews WHERE product_id = ? ORDER BY author;
 
 ### Other storage
 
-All storage adapters pass the same contract tests. Thus a feature works the same on each of them. Select the one that you already operate:
+All storage adapters pass the same contract tests. Thus a feature works the same on each of them. Set one of these variables on the kernel. Set only one: the kernel refuses to start with two.
 
-| Storage | Code in your main | Notes |
+| Storage | Setting of the kernel | Notes |
 | --- | --- | --- |
-| Postgres | `postgres.Open`, `postgres.New` | A schema and a role for each feature. A transaction for each request. A durable outbox for events (chapter 8). The default for production. |
-| MariaDB or MySQL | `mariadb.Open(ctx, dsn, 10)`, `mariadb.New(db)`, `mariadb.NewFlags(store)` | A database for each feature. No role for each feature. DDL is not transactional. No outbox. |
-| SQLite | `sqlite.New(dir)` | One file for each feature in `dir`. Pure Go, no cgo. Only one process can use the files. Good for tests, laptops and small edge installations. No outbox. |
-| MongoDB | `mongodb.Open(ctx, uri)`, `mongodb.New(client)` | Key-value only: no SQL and no migrations. `InTx` needs a replica set. No outbox. |
-| Memory | Nothing (the default) | The data goes away when the process stops. |
+| Postgres | `DATABASE_URL=postgres://user:pass@host:5432/db` | A schema and a role for each feature. A transaction for each request (for features in the kernel process). A durable outbox for events (chapter 8). The default for production. |
+| MariaDB or MySQL | `MARIADB_DSN=user:pass@tcp(host:3306)/` | A database for each feature. No role for each feature. DDL is not transactional. No outbox. |
+| SQLite | `SQLITE_DIR=./data` | One file for each feature in the directory. Pure Go, no cgo. Only one process can use the files. Good for tests, laptops and small edge installations. No outbox. |
+| MongoDB | `MONGODB_URI=mongodb://host:27017/?replicaSet=rs0` | Key-value only: no SQL and no migrations. `InTx` needs a replica set. No outbox. |
+| Memory | Nothing (the default) | The data goes away when the kernel stops. |
 
-For SQLite and MongoDB, keep the switches in the store with `kernel.WithFlagStore(kernel.NewStoreFlags(s.StoreFor("kernel_system")))` after `s.Prepare(ctx, "kernel_system", nil)`.
+The kernel keeps its switches in the same storage. In an [embedded kernel](/reference/embedded/) you choose the storage in Go code with the `adapters` module.
 
 ### Other places for the switches
 
 | Flag store | Use |
 | --- | --- |
 | `kernel.NewMemoryFlags()` | The default. Switches go away at a restart. |
-| `kernel.NewFileFlags(path)` | A JSON file. For one kernel process only. The project server uses it when you set `KERNEL_FLAGS_FILE`. |
+| `kernel.NewFileFlags(path)` | A JSON file. For one kernel process only. The ready-made kernel uses it when you set `KERNEL_FLAGS_FILE`. |
 | `postgres.NewFlags`, `mariadb.NewFlags` | A table that all kernels share. |
-| Your own | Implement `kernel.FlagStore` (`Load`, `Save`). For tenant switches and rollouts, also implement `kernel.SettingStore`. Without it, those two features answer 501. |
+| Your own | In an embedded kernel, implement `kernel.FlagStore` (`Load`, `Save`). For tenant switches and rollouts, also implement `kernel.SettingStore`. Without it, those two features answer 501. |

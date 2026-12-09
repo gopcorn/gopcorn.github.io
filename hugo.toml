@@ -18,6 +18,11 @@ title = "Gopcorn Docs"
     enable = false
 
 [[menu.main]]
+  name = "Ways to use it"
+  pageRef = "/options/"
+  weight = 5
+
+[[menu.main]]
   name = "Getting started"
   pageRef = "/getting-started/"
   weight = 10
@@ -28,7 +33,7 @@ title = "Gopcorn Docs"
   weight = 20
 
 [[menu.main]]
-  name = "Reference"
+  name = "Tutorial"
   pageRef = "/reference/"
   weight = 30
 

@@ -12,7 +12,7 @@ In this guide, you make one feature, `counter`. It counts hits for each name. It
 
 ## Step 1: Write the feature
 
-1. Make the feature and add it to `cmd/server/main.go`:
+1. Make the feature and add it to `cmd/features/main.go`:
 
    ```sh
    kernelctl new feature counter
@@ -79,10 +79,10 @@ Important points in this code:
 
 ## Step 2: Run it
 
-1. Start the server:
+1. Start the kernel and the features process:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   kernelctl dev
    ```
 
 2. In a second terminal, call the operation two times:
@@ -102,7 +102,7 @@ Important points in this code:
 
    Result: the next call returns 503 `feature_disabled`.
 
-This server has no sign-in config, so all callers are anonymous. That is correct for a `Public` operation. Guide 2 adds sign-in.
+This kernel has no sign-in config, so all callers are anonymous. That is correct for a `Public` operation. Guide 2 adds sign-in.
 
 ## Step 3: Test it
 
@@ -141,10 +141,13 @@ You can test the feature without a database. The test uses a kernel in memory.
    }
    ```
 
-2. Run the tests:
+2. The test makes a real kernel, so the project needs the `kernel` module. Get it, then run the tests:
 
    ```sh
+   go get github.com/gopcorn/kernel/kernel@latest
    go test -race ./...
    ```
+
+   Only the test imports the `kernel` module. The features process does not.
 
 The data stays in memory until you give the kernel a storage. Guide 3 shows how.

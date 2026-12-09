@@ -112,85 +112,37 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
 
 **Errors.** If the handler returns an error, the kernel tries the event again later. Return `nil` for an event that can never succeed, for example an event with bad JSON. Otherwise the kernel tries it again and again.
 
-## Step 3: Send the events through Kafka
+## Step 3: Tell the kernel to use Kafka
 
-1. In `cmd/server/main.go`, add the imports:
+The kernel sends the events. Your features process only publishes and subscribes through the kernel. Add the address of Kafka to `kernel.env`:
 
-   ```go
-   "log/slog"
-   "strings"
+```sh
+KAFKA_BROKERS=localhost:9092
+```
 
-   "github.com/gopcorn/kernel/adapters/broker"
-   "github.com/gopcorn/kernel/adapters/kafka"
-   ```
+With Postgres (chapter 5) and `KAFKA_BROKERS`, the kernel works like this:
 
-2. Change the Postgres block. It now makes the outbox, and it declares `ctx` and `outbox` before the block, because the Kafka block uses them:
+```text
+Publish (in the request)  ->  outbox row in Postgres (same transaction as the order)
+                          ->  the outbox gives it to Kafka and waits for the confirmation
+                          ->  Kafka  ->  the kernel  ->  the handler of notifier in the features process
+                                                         (retries, then a dead-letter topic)
+```
 
-   ```go
-   // Postgres keeps the data of each feature in its own schema, and the
-   // on/off switches in the table kernel.flags.
-   ctx := context.Background()
-   var outbox *postgres.Outbox
-   if url := os.Getenv("DATABASE_URL"); url != "" {
-   	pool, err := postgres.Open(ctx, url, 10)
-   	must(err)
-   	defer pool.Close()
-   	store := postgres.New(pool)
-   	flags := postgres.NewFlags(store)
-   	must(flags.Setup(ctx))
-   	// The outbox keeps each event in Postgres, in the same transaction
-   	// as the data of the request, until it is delivered.
-   	must(store.SetupOutbox(ctx))
-   	outbox = postgres.NewOutbox(store, slog.Default())
-   	opts = append(opts,
-   		kernel.WithStorage(store),
-   		kernel.WithBus(outbox),
-   		kernel.WithFlagStore(flags),
-   		kernel.WithReadinessCheck("postgres", func(ctx context.Context) error { return pool.Ping(ctx) }),
-   	)
-   }
-   ```
+The kernel uses the consumer group `kernel`. To use another name, set `KERNEL_EVENT_GROUP`, for example `KERNEL_EVENT_GROUP=shop`.
 
-3. Add this code after the Redis block, immediately before the line `k := kernel.New(opts...)`:
+Run the tests:
 
-   ```go
-   // Kafka carries the events. The outbox gives each event to Kafka, and
-   // keeps it until Kafka confirms it.
-   if outbox != nil {
-   	if brokers := os.Getenv("KAFKA_BROKERS"); brokers != "" {
-   		b, err := kafka.Open(ctx, strings.Split(brokers, ","), slog.Default())
-   		must(err)
-   		defer b.Close()
-   		bus := broker.NewBus(ctx, outbox, b, broker.Options{Group: "shop", Log: slog.Default()})
-   		outbox.SetSink(bus.Relay)
-   		opts = append(opts, kernel.WithBus(bus))
-   	}
-   	go outbox.Run(ctx, time.Second)
-   }
-   ```
-
-   How an event goes:
-
-   ```text
-   Publish (in the request)  ->  outbox row in Postgres (same transaction as the order)
-                             ->  the outbox gives it to Kafka and waits for the confirmation
-                             ->  Kafka  ->  the handler of notifier (retries, then a dead-letter topic)
-   ```
-
-4. Update the module file and run the tests:
-
-   ```sh
-   go mod tidy
-   go test -race ./...
-   ```
+```sh
+go test -race ./...
+```
 
 ## Step 4: Run it
 
-1. Start the server with `KAFKA_BROKERS` too:
+1. Restart `kernelctl dev`. It reads `KAFKA_BROKERS` from `kernel.env`:
 
    ```sh
-   export KAFKA_BROKERS=localhost:9092
-   go run ./cmd/server
+   kernelctl dev
    ```
 
 2. Order, then read the inbox. The first event can take some seconds, because Kafka makes the topic and the consumer group:
@@ -214,7 +166,7 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
    docker compose start kafka
    ```
 
-   Result: some seconds after Kafka starts, the inbox has the message for `order-0103`. No event was lost.
+   Result: after Kafka starts again, the inbox gets the message for `order-0103`. This can take 30 seconds or more, because Kafka makes the consumer group again. No event was lost.
 
 ## All options
 
@@ -222,10 +174,10 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
 
 - **No event is lost with Postgres.** The outbox marks an event as sent only after the broker confirms it. If the broker is down, the events wait in Postgres.
 - **At least once.** The outbox can stop after the confirmation and before it marks the row. Then it sends the event again. Make each handler idempotent.
-- **Retries and dead letters.** The kernel tries a failed handler again, up to 5 times. The pause starts at 200 ms and doubles, up to 10 s. After that, the event goes to the topic `<topic>.dlq`, for example `order.placed.dlq`, and the kernel continues. Other handlers of the same event are not affected. `broker.Options` sets `MaxAttempts`, `Backoff` and `MaxBackoff`.
-- **Replay.** Repair the cause, then move the dead letters back with `broker.Replay(ctx, b, "order.placed", "shop", 5*time.Second)`. It returns how many events it moved.
+- **Retries and dead letters.** The kernel tries a failed handler again, up to 5 times. The pause starts at 200 ms and doubles, up to 10 s. After that, the event goes to the topic `<topic>.dlq`, for example `order.placed.dlq`, and the kernel continues. Other handlers of the same event are not affected. In an embedded kernel, `broker.Options` sets `MaxAttempts`, `Backoff` and `MaxBackoff`.
+- **Replay.** Repair the cause, then move the dead letters back. In an embedded kernel, use `broker.Replay(ctx, b, "order.placed", "shop", 5*time.Second)`. It returns how many events it moved.
 - **A switched-off feature** does not run its handlers. Its events go to the dead-letter topic after the retries. Switch the feature on, then replay them.
-- **Consumer groups.** Kernels with the same `Group` share the work: one of them handles each event. A kernel with another group gets its own copy of each event.
+- **Consumer groups.** Kernels with the same group (`KERNEL_EVENT_GROUP`) share the work: one of them handles each event. A kernel with another group gets its own copy of each event.
 
 ### Other brokers
 
@@ -233,14 +185,14 @@ Each broker adapter passes the same contract tests. Your feature code does not c
 
 | Broker | Open it | Notes |
 | --- | --- | --- |
-| Kafka or Redpanda | `kafka.Open(ctx, brokers, log)` | A replicated log. Best for high volume and replay. One topic for each event topic. Use `adapters` v0.1.2 or later. |
-| RabbitMQ | `rabbitmq.Open(url, log)` | Persistent queues with publisher confirms. Best for work queues and routing. One durable topic exchange, `kernel.events`. |
-| NATS JetStream | `nats.Open(ctx, url, log)` | Small. One binary to operate. The server must run with `-js`. |
-| Redis or Valkey Streams | `streams.New(rdb, log)` with `rdb` from `redis.Open(url)` | Durable only as far as the AOF of the server. |
+| Kafka or Redpanda | `KAFKA_BROKERS=host1:9092,host2:9092` | A replicated log. Best for high volume and replay. One topic for each event topic. |
+| RabbitMQ | `RABBITMQ_URL=amqp://user:pass@host:5672/` | Persistent queues with publisher confirms. Best for work queues and routing. One durable topic exchange, `kernel.events`. |
+| NATS JetStream | `NATS_URL=nats://host:4222` | Small. One binary to operate. The server must run with `-js`. |
+| Redis or Valkey Streams | `STREAMS_URL=redis://host:6379` | Durable only as far as the AOF of the server. |
 
-Give the broker to `broker.NewBus` as in Step 3.
+To use another broker, set its variable on the kernel in place of `KAFKA_BROKERS`: `RABBITMQ_URL`, `NATS_URL` or `STREAMS_URL`. Set only one broker.
 
 ### No broker
 
 - **Postgres without a broker.** `outbox.Run` delivers the events to the handlers in the same process. Events are durable, but only one process gets them.
-- **No Postgres.** With MariaDB, SQLite, MongoDB or memory, there is no outbox. Use `broker.NewBus(ctx, nil, b, opts)` to send events to a broker directly. If the process stops between a commit and its publish, the event is lost. The kernel logs a warning. Without a broker, the bus is in memory.
+- **No Postgres.** With MariaDB, SQLite, MongoDB or memory, there is no outbox. If you set a broker, the kernel sends events to it directly. If the process stops between a commit and its publish, the event is lost. The kernel logs a warning. Without a broker, the bus is in memory, in the kernel.

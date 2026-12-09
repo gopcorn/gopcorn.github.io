@@ -1,20 +1,21 @@
 ---
 title: "Getting started"
-weight: 1
+weight: 2
 type: docs
 ---
 
 <!-- Generated from Docs.md in github.com/gopcorn/kernel by scripts/sync_from_kernel.py. Do not edit. -->
 
-This procedure takes approximately five minutes. It makes a project with one feature and runs it.
+This procedure takes approximately five minutes. It makes a project with one feature and runs it. The project uses the default layout: your features run in their own process, next to the ready-made kernel.
 
-1. Install the CLI:
+1. Install the two programs:
 
    ```sh
    go install github.com/gopcorn/kernel/cmd/kernelctl@latest
+   go install github.com/gopcorn/kernel/cmd/kernel@latest
    ```
 
-   > **NOTE:** Scopes, guards, the sign-in config and the policy file need `kernelctl` v0.1.1 or later. To find your version, run `kernelctl version`.
+   `kernelctl` makes and controls projects. `kernel` is the ready-made kernel. To find your version, run `kernelctl version`.
 
 2. Make a project. The project has a feature with the name `hello`:
 
@@ -23,17 +24,19 @@ This procedure takes approximately five minutes. It makes a project with one fea
    cd shop
    ```
 
-3. Add a second feature with the name `orders`. The command also adds the feature to `cmd/server/main.go`:
+3. Add a second feature with the name `orders`. The command also adds the feature to `cmd/features/main.go`:
 
    ```sh
    kernelctl new feature orders
    ```
 
-4. Start the server:
+4. Start the kernel and your features together:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+   kernelctl dev
    ```
+
+   The command builds `cmd/features`, starts `kernel` and starts your features process. It stops both when you press Ctrl-C. In development, the admin token is `change-me-please-0123`. The settings of the kernel come from `kernel.env`, if the file exists. See `kernel.env.example`.
 
 5. In a second terminal, call the two features:
 
@@ -59,7 +62,18 @@ This procedure takes approximately five minutes. It makes a project with one fea
 
 The dashboard is at `http://localhost:8080/admin/ui`. Paste the admin token to sign in.
 
-To get a local database, cache and broker, run `make dev-up` in a checkout of the kernel repository. The command shows the environment variables to export.
+To get a local database, cache and broker, run `make dev-up` in a checkout of the kernel repository. The command shows the environment variables to export. Put them in `kernel.env`.
+
+## Without kernelctl dev
+
+`kernelctl dev` is a convenience for development. It does what you do by hand in production:
+
+```sh
+kernel -socket /run/shop/kernel.sock &
+KERNEL_SOCKET=/run/shop/kernel.sock FEATURES_SOCKET=/run/shop/features.sock ./features
+```
+
+Start the kernel first, and restart the features process after the kernel. See [section 8](/reference/separate-process/).
 
 ## Install from a checkout
 
@@ -79,7 +93,7 @@ Use this procedure to work on the kernel itself, or to use changes that are not 
    go install ./cmd/kernelctl
    ```
 
-3. Make projects with `--kernel-path`:
+3. Make projects with `--kernel-path`. Add `--embedded` to put the kernel in your program:
 
    ```sh
    kernelctl new project github.com/acme/shop ~/src/shop --kernel-path "$PWD"

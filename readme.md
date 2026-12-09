@@ -21,4 +21,4 @@ The pages come from `Docs.md` in the kernel repository. Do not edit the generate
 
 4. Commit and push to `main`. GitHub Actions builds the site and publishes it.
 
-The home page (`content/_index.md`) and the menu (`hugo.toml`) are not generated. Edit them here.
+The home page (`content/_index.md`), the menu (`hugo.toml`) and the tutorial (`content/reference/`) are not generated. Edit them here. The tutorial builds one project, a shop, in the default layout (a features process next to the ready-made kernel). Run every code block against the released modules before you publish a change to it.
