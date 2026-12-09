@@ -229,6 +229,7 @@ Its version is the version of the `kernel` module that it was built with. A bina
 | An `sdk.Err` from `Validate` that keeps its status | `sdk` v0.1.4 or later |
 | Versions of features in a separate process | `client` v0.1.4 or later |
 | Generated files that are `gofmt`-clean | `kernelctl` v0.1.2 or later |
+| SQL, typed calls and traces in a features process; the default project layout; `kernelctl dev`; the ready-made kernel with `-expect` set automatically | `sdk` v0.1.5, `proto` v0.1.3, `kernel` v0.1.4, `client` v0.1.5, `adapters` v0.1.3 and `kernelctl` v0.1.3, or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 
