@@ -4,12 +4,12 @@ weight: 5
 type: docs
 ---
 
-Before version 1.0.0, a minor release can change the API. This page lists each change that can break your code or your set-up, and what to do. After 1.0.0, only a major release can break (see `COMPATIBILITY.md` in the kernel repository).
+Version 1.0.0 is the first stable release. Before it, a minor release could change the API. This page lists each change from 0.x that can break your code or your set-up, and what to do. From 1.0.0, only a major release can break your code (see `COMPATIBILITY.md` in the kernel repository).
 
 ## Before you start
 
 1. Upgrade the modules in this order: `sdk` and `proto`, then `client`, `kernel` and `adapters`, then `kernelctl`. Run `go get github.com/gopcorn/kernel/<module>@latest` in your project for each module that you use.
-2. Upgrade the kernel and the client together. A kernel with sessions (kernel v0.1.5 and later) refuses a client older than v0.1.6. The message says to upgrade the client.
+2. Upgrade the kernel and the client together. A kernel with sessions (kernel v0.1.5 and later) refuses a client older than v0.1.6. Use version 1.0.0 of every module. The message says to upgrade the client.
 3. Run your tests. Run `kernelctl ops` against a test kernel and look at the access and scopes of each operation.
 
 ## Changes in your Go code

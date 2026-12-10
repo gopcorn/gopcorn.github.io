@@ -101,7 +101,7 @@ These are the options of `kernel.New` in an [embedded kernel](/reference/embedde
 
 | Option | Chapter |
 | --- | --- |
-| `WithAdminToken(t)`, `WithAdminTokens(tokens...)` | 1, 10 |
+| `WithAdminTokens(tokens...)` | 1, 10 |
 | `WithAuthenticate(f)`, `WithProtectedHeaders(h...)`, `WithMetrics(s...)` | 4 |
 | `WithStorage(s)`, `WithFlagStore(s)`, `WithReadinessCheck(name, f)` | 5 |
 | `WithCache(c)` | 6 |

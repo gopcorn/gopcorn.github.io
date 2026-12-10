@@ -90,7 +90,7 @@ func main() {
 		log.Fatal("set KERNEL_ADMIN_TOKEN to a secret of at least 16 characters")
 	}
 	opts := []kernel.Option{
-		kernel.WithAdminToken(token),
+		kernel.WithAdminTokens(kernel.AdminToken{Name: "admin", Token: token, Scopes: []string{"*"}}),
 		kernel.WithTimeout(5 * time.Second),
 		kernel.WithMaxInFlight(500),
 		kernel.WithCircuitBreaker(kernel.CircuitBreaker{}),
@@ -163,8 +163,8 @@ func main() {
 	// Rate limits for calls over HTTP. Each caller can call each operation
 	// 20 times each second, with bursts of 40. orders.place is slower.
 	opts = append(opts, kernel.WithRateLimits(kernel.RateLimits{
-		Default: kernel.Rule{PerSecond: 20, Burst: 40},
-		Ops:     map[string]kernel.Rule{"orders.place": {PerSecond: 1, Burst: 5}},
+		Default: kernel.RateRule{PerSecond: 20, Burst: 40},
+		Ops:     map[string]kernel.RateRule{"orders.place": {PerSecond: 1, Burst: 5}},
 	}))
 	// Traces go to an OpenTelemetry collector, for example Jaeger.
 	if endpoint := os.Getenv("OTEL_ENDPOINT"); endpoint != "" {
