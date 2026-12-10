@@ -175,23 +175,19 @@ func (s store) credit(ctx context.Context, userID string, amount int64) (int64, 
 
 // guarded checks the on/off switch of the wallet before each call.
 // If the wallet is switched off, the call fails with a clear error.
+// You choose which methods check the switch: a method that does not use
+// one of the sdk.Gated functions passes straight through.
 type guarded struct {
 	get  func() api.Wallet
 	gate sdk.Gate
 }
 
 func (g guarded) Balance(ctx context.Context, userID string) (int64, error) {
-	if err := g.gate(); err != nil {
-		return 0, err
-	}
-	return g.get().Balance(ctx, userID)
+	return sdk.Gated1(g.gate, g.get, api.Wallet.Balance, ctx, userID)
 }
 
 func (g guarded) Debit(ctx context.Context, userID string, amount int64) error {
-	if err := g.gate(); err != nil {
-		return err
-	}
-	return g.get().Debit(ctx, userID, amount)
+	return sdk.GatedErr2(g.gate, g.get, api.Wallet.Debit, ctx, userID, amount)
 }
 ```
 

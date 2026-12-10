@@ -443,11 +443,13 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
    ```go
    func (Feature) Provide(h sdk.Host) error {
    	sdk.Provide[api.Wallet](h, store{h}, func(get func() api.Wallet, gate sdk.Gate) api.Wallet {
-   		return guarded{get: get, gate: gate} // each method calls gate() first, then get().Method(...)
+   		return guarded{get: get, gate: gate} // each method calls sdk.Gated... : gate() first, then the method
    	})
    	return nil
    }
    ```
+
+   Each method of `guarded` is one line that uses a `Gated` function of the sdk, for example `return sdk.Gated1(g.gate, g.get, api.Wallet.Balance, ctx, userID)`. Use `GatedErr` for a method that returns only an error. The number in the name is the number of arguments after `ctx` (0 to 3). A method that does not use one of them is not guarded, so you decide which methods check the switch.
 
    `gate()` returns an error when the wallet is switched off. Thus a typed call respects the switch too. The features process asks the kernel whether the wallet is on, and keeps a positive answer for one second.
 
