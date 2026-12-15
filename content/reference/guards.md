@@ -215,6 +215,7 @@ A built-in guard runs in the kernel, so the kernel holds the secret. The feature
 | `sdk.HMACSHA256(header, secret, opts)` | A signature of the body. `opts.Encoding` is `"hex"` (the default) or `"base64"`. `opts.Prefix` is removed first, for example `"sha256="`. `opts.TimestampHeader` and `opts.Window` (default 5 minutes, 1 second or more) refuse old requests. |
 | `sdk.StaticKey(header, secret)` | A shared key in a header, compared in constant time. If the sender can sign, use a signature in its place. |
 | `sdk.AllowIPs(cidrs...)` | The connection comes from one of the networks. It uses the address of the connection, never `X-Forwarded-For`. |
+| `sdk.SignedURL(secret)` | The URL of the request carries a valid, unexpired signature made with `sdk.SignCallbackURL`, and it works once. Use it for senders that cannot sign (see below). |
 | `sdk.Custom(headers, func)` | Your own check. It sees the headers that it lists. |
 
 All guards in `Guards` must pass.
@@ -237,7 +238,38 @@ A built-in guard sees only the headers that it reads. A `Custom` guard sees the 
 
 ### Callbacks without a signature
 
-Some providers do not sign their callbacks. For example, the M-Pesa Daraja API does not sign STK push results. Then do these two things:
+A provider that cannot sign can still call back to a URL that you gave it. Make that URL a secret that the kernel checks: a **signed callback URL**. When you start a payment, make a URL for it and give that URL to the provider as its callback address:
+
+```go
+// The process that makes URLs needs the secret, like the kernel does.
+key, err := sdk.Secret("PAYMENTS_CALLBACK_SECRET").Key(os.LookupEnv)
+if err != nil {
+	return err
+}
+// base is your public address. "/v1/payments/result" is the path that the kernel sees.
+callback, err := sdk.SignCallbackURL(key, os.Getenv("PUBLIC_URL"), "/v1/payments/result",
+	paymentID, time.Now().Add(30*time.Minute))
+```
+
+```go
+h.Handle(sdk.Op{
+	Name:     "result",
+	Access:   sdk.Public,
+	Callback: true, // startup stops unless the operation has a guard that authenticates the sender
+	Guards:   []sdk.Guard{sdk.SignedURL("PAYMENTS_CALLBACK_SECRET")},
+	Handle:   onResult,
+})
+```
+
+- **What the kernel checks.** The URL has an ID, an expiry and a signature of the path, the ID and the expiry. A URL for one operation does not work on another. A person who only knows the address of the operation cannot make a URL that passes. The check is in the kernel; the handler never sees the secret.
+- **It works once.** After the handler answers with a status below 400, the same URL gets 409 `already_handled` and the handler does not run. A call that fails (400 or more) leaves the URL free, so the provider's retry is handled. Two copies that arrive together run the handler once; the other gets 409 `callback_in_progress`. If the store of used URLs cannot be reached, the answer is 503 `callback_unavailable`, so the provider retries.
+- **Several kernels.** The used URLs are in the memory of one kernel. With more than one kernel, set `KERNEL_CALLBACK_REPLAY=shared` (needs `REDIS_URL` or `VALKEY_URL`) so that all of them share the records.
+- **Where the secret is.** The kernel reads `PAYMENTS_CALLBACK_SECRET` for the guard. The process that makes the URLs needs it as well. In the default layout that is the features process, so give it this one secret. It is 16 characters or more, and you change it without downtime with `PAYMENTS_CALLBACK_SECRET_PREVIOUS`.
+- **Lifetime.** A URL lives for at most 7 days. Make it for the time the provider needs, such as 30 minutes.
+- **A proxy.** Sign the path that the kernel sees. If a proxy adds a prefix to the public address, put the prefix in `base`, not in the path.
+- **Still confirm the payment.** A signed URL proves that the call used a URL that you made. It does not prove the payment. Before you give value, confirm the payment with the query API of the provider, and handle the event once (see `sdk.Once`).
+
+If the provider cannot be given a URL of your own, use an address list instead, and confirm every payment with the provider. Some providers do not sign their callbacks. For example, the M-Pesa Daraja API does not sign STK push results. Then do these two things:
 
 1. Accept callbacks only from the addresses of the provider:
 
