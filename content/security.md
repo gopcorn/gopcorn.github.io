@@ -22,6 +22,8 @@ Treat your features process as trusted code. A feature in it can read and write 
 
 ## Do these first
 
+When the steps below are in place, set `KERNEL_ENV=production`. The kernel then refuses to start if TLS is off, the admin API shares the public port, `KERNEL_ADMIN_TOKEN` is set, a socket has no secret (`KERNEL_SOCKET_TOKEN_FILE`), or `KERNEL_MARIADB_SQL=shared` is set. It lists every problem at once. Without this setting nothing changes. Any other value than `production` or `development` is refused, so a typo cannot turn the checks off.
+
 1. **Use TLS.** The kernel can serve HTTPS itself. Set a certificate and a key:
 
    ```sh
@@ -66,13 +68,13 @@ Treat your features process as trusted code. A feature in it can read and write 
 
    > **NOTE:** Behind a proxy, the address of the connection is the address of the proxy. The `AllowIPs` guard and the `trusted_header` provider use the address of the connection. Put the IP allow-list in the proxy, or give the kernel a private address that only the proxy can reach. See [Guards](/reference/guards/).
 
-3. **Give each person their own scoped admin token.** Use `KERNEL_ADMIN_TOKENS_FILE` with one token for each person or tool, and only the scopes that it needs. Make each token with `openssl rand -hex 32`. Do not use `KERNEL_ADMIN_TOKEN` (all scopes) in production. The development value `change-me-please-0123` that `kernelctl dev` uses is public. The kernel reads the tokens file at startup, so restart the kernel to add or remove a token.
+3. **Give each person their own scoped admin token.** Use `KERNEL_ADMIN_TOKENS_FILE` with one token for each person or tool, and only the scopes that it needs. Make each token with `openssl rand -hex 32`. Do not use `KERNEL_ADMIN_TOKEN` (all scopes, no expiry) in production: it is deprecated, the kernel logs a warning when it is set, and it refuses a value shorter than 16 characters. It will be removed in the next major version. The development value `change-me-please-0123` that `kernelctl dev` uses is public. The kernel reads the tokens file at startup, so restart the kernel to add or remove a token.
 
    The kernel blocks an address after 5 failed admin sign-ins in 5 minutes, for 15 minutes. Every admin request from that address then gets 429, also one with a good token. Each failed sign-in also waits 250 ms. Change this with `KERNEL_ADMIN_LOCKOUT=failures:window:block` (for example `3:1m:30m`), or turn it off with `KERNEL_ADMIN_LOCKOUT=off`. Behind a proxy, all callers share the address of the proxy, so a block affects all of them. Use a separate admin address (step 2), and limit sign-ins in the proxy as well. A token can have an `expires` date in the tokens file.
 
 4. **Write the audit trail where you cannot change it.** Set `KERNEL_AUDIT_LOG` and ship the file to your log system. Each admin action and each refusal is a line with the name of the token, never the token. Alert on `admin.denied`.
 
-5. **Make the socket private.** The kernel makes its socket with mode 0600 and, on Linux, accepts only a process of the same user. When a features process says hello, the kernel gives it a session. A session can use only the features that its process said hello for. A process cannot read the store or the cache of another process, publish for it, or call as one of its features. A process with no session can do nothing. For more, set `KERNEL_SOCKET_TOKEN_FILE` on the kernel and on the features process (`SocketSecretFile` in `client.Config`): a process without the secret cannot say hello. On Linux, `KERNEL_SOCKET_UIDS` lists other user IDs that may connect. Run the kernel and the features process as the same service user, and put the sockets in a directory that only that user can enter (mode 0700), for example `/run/shop`. On systems other than Linux there is no peer check. Use those systems for development only.
+5. **Make the socket private.** The kernel makes its socket with mode 0600 from the first moment (never wider, not even for a short time) and, on Linux, accepts only a process of the same user. When a features process says hello, the kernel gives it a session. A session can use only the features that its process said hello for. A process cannot read the store or the cache of another process, publish for it, or call as one of its features. A process with no session can do nothing. For more, set `KERNEL_SOCKET_TOKEN_FILE` on the kernel and on the features process (`SocketSecretFile` in `client.Config`): a process without the secret cannot say hello. On Linux, `KERNEL_SOCKET_UIDS` lists other user IDs that may connect. Run the kernel and the features process as the same service user, and put the sockets in a directory that only that user can enter (mode 0700), for example `/run/shop`. On systems other than Linux there is no peer check. Use those systems for development only.
 
 6. **Give the kernel the database rights that it needs, and no more.**
 
