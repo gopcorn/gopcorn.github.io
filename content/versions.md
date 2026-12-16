@@ -10,10 +10,10 @@ The kernel repository has several Go modules. Each module has its own version an
 | Module | Version | You use it to |
 | --- | --- | --- |
 | `sdk` | [v1.1.0](https://github.com/gopcorn/kernel/releases/tag/sdk/v1.1.0) | Write features. Features import only this module. |
-| `kernel` | [v1.1.1](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.1.1) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
-| `adapters` | [v1.1.1](https://github.com/gopcorn/kernel/releases/tag/adapters/v1.1.1) | Connect to storage, a cache, brokers and tracing. |
-| `client` | [v1.1.1](https://github.com/gopcorn/kernel/releases/tag/client/v1.1.1) | Run your features in their own process, next to the ready-made kernel. |
-| `conformance` | [v1.1.1](https://github.com/gopcorn/kernel/releases/tag/conformance/v1.1.1) | Test a kernel build. |
+| `kernel` | [v1.1.2](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.1.2) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
+| `adapters` | [v1.1.2](https://github.com/gopcorn/kernel/releases/tag/adapters/v1.1.2) | Connect to storage, a cache, brokers and tracing. |
+| `client` | [v1.1.2](https://github.com/gopcorn/kernel/releases/tag/client/v1.1.2) | Run your features in their own process, next to the ready-made kernel. |
+| `conformance` | [v1.1.2](https://github.com/gopcorn/kernel/releases/tag/conformance/v1.1.2) | Test a kernel build. |
 | `proto` | [v1.1.0](https://github.com/gopcorn/kernel/releases/tag/proto/v1.1.0) | Read and write the messages between the kernel and a features process. |
 | `cmd/kernelctl` | [v1.0.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v1.0.0) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
 
@@ -21,10 +21,10 @@ To install these versions, use the command for each module that you need:
 
 ```sh
 go get github.com/gopcorn/kernel/sdk@v1.1.0
-go get github.com/gopcorn/kernel/kernel@v1.1.1
-go get github.com/gopcorn/kernel/adapters@v1.1.1
-go get github.com/gopcorn/kernel/client@v1.1.1
-go get github.com/gopcorn/kernel/conformance@v1.1.1
+go get github.com/gopcorn/kernel/kernel@v1.1.2
+go get github.com/gopcorn/kernel/adapters@v1.1.2
+go get github.com/gopcorn/kernel/client@v1.1.2
+go get github.com/gopcorn/kernel/conformance@v1.1.2
 go get github.com/gopcorn/kernel/proto@v1.1.0
 go install github.com/gopcorn/kernel/cmd/kernelctl@v1.0.0
 ```
@@ -58,7 +58,7 @@ Its version is the version of the `kernel` module that it was built with. A bina
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 
-> **NOTE:** Do not use `kernel`, `client`, `adapters` or `conformance` v1.1.0. They were tagged while their `go.mod` files still required `sdk` v1.0.0, which lacks the callback API, so they do not build against it. Use v1.1.1 or later.
+> **NOTE:** Do not use `kernel`, `client`, `adapters` or `conformance` v1.1.0. They were tagged while their `go.mod` files still required `sdk` v1.0.0, which lacks the callback API, so they do not build against it. Use v1.1.1 or later. Version v1.1.2 of each retracts v1.1.0, so `go get` and `go list -m -u` warn you about it.
 
 > **NOTE:** Before version 1.0, a minor release can change the API. Read the change log of each module before you upgrade.
 
