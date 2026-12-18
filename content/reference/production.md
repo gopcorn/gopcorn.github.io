@@ -68,6 +68,12 @@ docker run -d --name shop-jaeger -p 16686:16686 -p 4318:4318 jaegertracing/jaege
 
 4. Open Jaeger at `http://localhost:16686` and select the service `shop`. A trace of `orders.place` contains the child spans `catalog.get` and `wallet.debit`. Thus one trace follows a full request through all features, also over the socket to your features process.
 
+## More for production
+
+- Put the settings in a config file and compile it into the kernel: [chapter 16](/reference/configure/).
+- Write the logs to a rotated file, and scrape `/metrics` with Prometheus. The kernel repository has alert rules and a Grafana dashboard: [chapter 16](/reference/configure/) and [Operate: Metrics](/operate/metrics/).
+- Set `KERNEL_ENV=production`. The kernel then refuses a start with a weak setup, including a log file that other users can read, a metrics listener on every interface, and a workflow engine without TLS: [Operate: Hardening](/operate/hardening/).
+
 ## What the kernel already does
 
 These protections are on in the ready-made kernel, or you set them with one variable:

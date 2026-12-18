@@ -56,6 +56,9 @@ When the kernel has more than one option for a task, the steps use one option. F
 | [13. Test your features](testing/) | — | All the ways to test a feature |
 | [14. Quick reference](quick-reference/) | — | The `sdk` types, status codes and settings on one page |
 | [15. Put the kernel in your program](embedded/) | — | The embedded kernel: when to use it, and how |
+| [16. Configure, log and measure](configure/) | A config file, logs and metrics | Layers of config, config for a feature, compiled config, log files, Prometheus |
+| [17. Run work in the background](runners/) | `digest` | Runners, restarts, one instance at a time |
+| [18. Long processes with workflows](workflows/) | `fulfil` | Workflows on Temporal, signals, timers, tests |
 
 Do the chapters in sequence. Each chapter uses the result of the chapter before it.
 

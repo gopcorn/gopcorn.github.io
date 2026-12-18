@@ -14,3 +14,5 @@ How to set up and run the kernel in production: the config file, logs, metrics, 
 | [Runners](/operate/runners/) | Code that runs for as long as the process lives |
 | [Workflows](/operate/workflows/) | Temporal, managed by the kernel |
 | [Hardening](/operate/hardening/) | What production mode refuses |
+| [Admin API](/operate/admin-api/) | Every admin route and the scope that it needs |
+| [Batteries](/operate/batteries/) | What the kernel plugs into, and what is not built |
