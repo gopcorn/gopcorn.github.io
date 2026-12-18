@@ -44,7 +44,9 @@ type Handler func(ctx context.Context, req Request) Response
 | --- | --- |
 | `sdk.JSON(fn)` | A typed handler: decodes, calls `Validate()`, calls `fn`, encodes. |
 | `sdk.Err(status, code, msg)` | An error with a status, from a handler. |
-| `sdk.Fail(status, code, msg)` | An error `Response`. |
+| `sdk.StatusError(status, msg)` | An error from an HTTP status only. The code comes from the status text: `http.StatusNotFound` gives `not_found`. |
+| `sdk.StatusCode(status)` | The code for an HTTP status, for example `too_many_requests`. |
+| `sdk.Fail(status, code, msg)` | An error `Response`. An empty `code` comes from the status, as for `sdk.StatusError`. |
 | `sdk.GetJSON[T](ctx, tx, key)`, `sdk.PutJSON(ctx, tx, key, v)` | JSON values in the store. |
 | `sdk.ErrNotFound` | A missing key. |
 | `sdk.CallJSON[Req, Resp](ctx, h, feature, op, key, in)` | A call to another feature. |

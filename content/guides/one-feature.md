@@ -72,7 +72,7 @@ Important points in this code:
 
 - `Access: sdk.Public` lets all callers use the operation. `sdk.User` needs a signed-in user. `sdk.Admin` needs an operator. If you do not set `Access`, all callers get 403.
 - For a finer rule, add `Requires: []string{"counter:reset"}`. Then the caller must also hold that scope. A caller without it gets 403 `missing_scope`. See [Scopes](/reference/sign-in/).
-- `sdk.JSON` decodes the body, calls your function and encodes the answer. `sdk.Err(400, ...)` becomes an error response with that status.
+- `sdk.JSON` decodes the body, calls your function and encodes the answer. `sdk.Err(400, ...)` becomes an error response with that status. To let the kernel set the `code` for you, use `sdk.StatusError(http.StatusBadRequest, "name is required")`. The response has the code `bad_request`.
 - `InTx` writes all changes or no changes. A missing key returns `sdk.ErrNotFound`.
 - The handler gets a context. The kernel cancels the context when the timeout ends. Give the context to all calls that can wait.
 
