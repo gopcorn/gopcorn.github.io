@@ -320,7 +320,7 @@ The id of the workflow comes from the field `order_id` of the event. Events arri
 
 ## Look after workflows
 
-- The admin API and `kernelctl workflows list|show|signal|terminate` work when the kernel has its own engine (`temporal.enabled`, for features in the kernel's program: chapter 15). With the ready-made kernel, the engine is in your features process. Then the kernel answers 501 to these calls, and you use the Temporal UI or the `temporal` command.
+- The admin API and `kernelctl workflows list|show|signal|terminate` work with your engine, also when it runs in your features process: the kernel asks the process over the socket. The Temporal UI and the `temporal` command still show more.
 - A workflow has a `RunTimeout`. Set it, so that a lost workflow does not run for ever.
 - Production needs TLS to Temporal (`TEMPORAL_TLS=true`). Workflow input and output cross that connection. A kernel with its own engine and `KERNEL_ENV=production` does not start without TLS. Your features process must do this check itself.
 - Not available: queries, child workflows and versioning of workflow code.

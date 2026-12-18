@@ -20,7 +20,7 @@ Each call has a header `Authorization: Bearer <token>`. A token has **scopes**. 
 | `POST /admin/policy/reload` | `policy:write` | Read the policy file again |
 | `GET /admin/processes` | `read` | The features processes that are connected |
 | `GET /admin/runners` | `runners:read` | The state of every runner (chapter 17) |
-| `GET /admin/workflows` | `workflows:read` | The workflows of the kernel's own engine |
+| `GET /admin/workflows` | `workflows:read` | The workflows of all engines: the kernel's own and those of features processes |
 | `GET /admin/workflows/{id}` | `workflows:read` | One workflow: status, result, error |
 | `POST /admin/workflows/{id}/signal/{name}` | `workflows:write` | Send a signal to a workflow |
 | `POST /admin/workflows/{id}/terminate` | `workflows:write` | End a workflow |

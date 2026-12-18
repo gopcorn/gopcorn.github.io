@@ -145,7 +145,7 @@ kernelctl version
 | A log file with rotation | `log.output: file`, `log.file.path`, `max_size_mb`, `max_backups`, `compress` | [16](/reference/configure/) |
 | Metrics | `GET /metrics` with a token that has the scope `metrics` | [16](/reference/configure/) |
 | Work that runs for the life of the process | A method `Run(ctx) error`; `sdk.Every`; `sdk.Fatal`; `sdk.Ready` | [17](/reference/runners/) |
-| One instance of a runner for the cluster | `RunnerSpec{Exclusive: true}`; `client.Config.Locker` in a features process | [17](/reference/runners/) |
+| One instance of a runner for the cluster | `RunnerSpec{Exclusive: true}`; the kernel holds the lock (`client.Config.Locker` is optional) | [17](/reference/runners/) |
 | A long process | `h.Workflow(sdk.Workflow{...})`; `w.Call`, `w.Sleep`, `w.WaitSignal`; `h.Workflows().Start` | [18](/reference/workflows/) |
 | A workflow in a features process | `client.Config.Workflows = temporal.New(cfg, nil)` | [18](/reference/workflows/) |
 | A smaller kernel | `kernelctl build --without kafka,mongodb,...` | [Config](/operate/config/) |
