@@ -209,7 +209,7 @@ Which lock the kernel uses:
 | `REDIS_URL` or `VALKEY_URL` | A key with an expiry (`lock_ttl`, 15 seconds by default). The holder renews it. |
 | Neither | A lock in the process. It does not work for several instances. The kernel logs a warning. |
 
-A **features process** must give its own lock. In `cmd/features/main.go`:
+A **features process** needs no lock of its own: the kernel takes it with the lock in the table and keeps it for the process. (Kernel 1.3 and later. If you want a lock of your own, or the kernel is older, set it in `cmd/features/main.go`:
 
 ```go
 pool, err := postgres.Open(ctx, os.Getenv("DATABASE_URL"), 4)
@@ -220,7 +220,7 @@ defer pool.Close()
 cfg.Locker = postgres.NewLocker(pool) // or redis.NewLocker(rdb)
 ```
 
-Without `cfg.Locker`, an exclusive runner fails at the start with a message that says why. With it, the log shows:
+Without a kernel lock and without `cfg.Locker`, an exclusive runner fails at the start with a message that says why.) The log shows:
 
 ```
 INFO took the lock of an exclusive runner feature=digest runner=digest lock=runner:digest/digest
