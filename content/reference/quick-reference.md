@@ -124,10 +124,31 @@ kernelctl features tenant <name> <tenant> on|off|clear
 kernelctl ops [feature]                     operations with access, scopes, guards and policy
 kernelctl policy show                       the policy in force
 kernelctl policy reload                     read the policy file again
+kernelctl config check|print|diff <file>    check, show or compare a kernel config file
+kernelctl build --config <file> [--seal] [--without <names>]
+                                            build the kernel with the config compiled in
+kernelctl runners list                      state of every runner
+kernelctl workflows list|show|signal|terminate   workflows of the kernel's own engine
+kernelctl new feature|workflow ...          add a feature, or a workflow to a feature
 kernelctl version
 ```
 
-`kernelctl features`, `ops`, `policy` and `auth` read `KERNEL_ADMIN_TOKEN` and `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
+`kernelctl features`, `ops`, `policy`, `runners` and `workflows` read `KERNEL_ADMIN_TOKEN` and `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
+
+## Config, runners and workflows
+
+| You want | Use | Chapter |
+| --- | --- | --- |
+| Settings for a feature | `h.Config(&cfg)`; the file section `features.<name>`; `sdk.SecretString` for secrets | [16](/reference/configure/) |
+| Settings for the kernel in a file | `kernel.yaml`: `log`, `metrics`, `runners`, `temporal`, `settings`; `-config`, `KERNEL_CONFIG` | [16](/reference/configure/) |
+| The file inside the program | `kernelctl build --config kernel.yaml` | [16](/reference/configure/) |
+| A log file with rotation | `log.output: file`, `log.file.path`, `max_size_mb`, `max_backups`, `compress` | [16](/reference/configure/) |
+| Metrics | `GET /metrics` with a token that has the scope `metrics` | [16](/reference/configure/) |
+| Work that runs for the life of the process | A method `Run(ctx) error`; `sdk.Every`; `sdk.Fatal`; `sdk.Ready` | [17](/reference/runners/) |
+| One instance of a runner for the cluster | `RunnerSpec{Exclusive: true}`; `client.Config.Locker` in a features process | [17](/reference/runners/) |
+| A long process | `h.Workflow(sdk.Workflow{...})`; `w.Call`, `w.Sleep`, `w.WaitSignal`; `h.Workflows().Start` | [18](/reference/workflows/) |
+| A workflow in a features process | `client.Config.Workflows = temporal.New(cfg, nil)` | [18](/reference/workflows/) |
+| A smaller kernel | `kernelctl build --without kafka,mongodb,...` | [Config](/operate/config/) |
 
 ## Develop the kernel
 
