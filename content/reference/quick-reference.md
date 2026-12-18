@@ -117,7 +117,7 @@ These are the options of `kernel.New` in an [embedded kernel](/reference/embedde
 kernelctl new project <module-path> [dir]   make a project (features process + ready-made kernel)
         --embedded                          put the kernel in your program (cmd/server)
 kernelctl new feature <name>                add features/<name> and list it in cmd/features/main.go
-kernelctl dev [--kernel <path>] [--addr :8080]   start the kernel and the features process
+kernelctl dev [--kernel <path>] [--addr :8080] [--no-watch]   start the kernel and the features process; restart the features process when the code changes
 kernelctl auth check [--no-env] <file>      check a sign-in config
 kernelctl features                          list features, state, rollout and tenant switches
 kernelctl features on|off <name>            switch a feature for all callers

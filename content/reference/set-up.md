@@ -127,6 +127,8 @@ kernelctl new project github.com/acme/shop ~/src/shop --kernel-path "$PWD"
 
 **Another kernel binary.** `kernelctl dev` uses the first `kernel` on your `PATH`. To use another file, run `kernelctl dev --kernel ./kernel`.
 
+**Changes while it runs.** `kernelctl dev` watches your `.go` and `.yaml` files and `go.mod`. After a change, it builds `cmd/features` again and restarts only the features process. The running kernel loads the new version, so new operations and new features appear without a restart of the kernel. If the build fails, the old version keeps running. To turn this off, use `kernelctl dev --no-watch`. A change to `kernel.env` needs a restart of `kernelctl dev`.
+
 **Without kernelctl dev.** `kernelctl dev` only starts the two programs with the correct sockets. Chapter 12 shows how to start them yourself, as you do in production.
 
 **The kernel in your own program.** If you must change how the kernel is built, use `kernelctl new project --embedded`. Chapter 15 tells when and how.
