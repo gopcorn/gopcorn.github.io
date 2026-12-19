@@ -120,6 +120,8 @@ Each `sdk.Op` is one operation:
 3. It calls your function.
 4. It encodes your answer as JSON with status 200. If your function returns an error from `sdk.Err(status, code, message)`, the caller gets that status and the JSON `{"error":{"code":...,"message":...}}`. Another error gives 500 `internal`. The kernel logs the details, but the caller does not see them.
 
+**One file for now.** `catalog` has two operations and little logic, so it stays in one file. This is right for a small feature. When a feature grows, split it into files. Chapter 3 shows how.
+
 ## Step 3: Write a test
 
 Replace the contents of `features/catalog/catalog_test.go` with this code:

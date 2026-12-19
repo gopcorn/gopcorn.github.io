@@ -153,16 +153,14 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    ALTER TABLE reviews ADD COLUMN comment text NOT NULL DEFAULT '';
    ```
 
-4. Replace the contents of `features/reviews/reviews.go` with this code:
+4. Make the feature in files, as in chapter 3: `reviews.go` for the feature, `model.go` for shared types, and one file for each operation. Replace the contents of `features/reviews/reviews.go` with this code:
 
    ```go
    // Package reviews keeps reviews in its own SQL table.
    package reviews
 
    import (
-   	"context"
    	"embed"
-   	"errors"
    	"io/fs"
 
    	"github.com/gopcorn/kernel/sdk"
@@ -176,6 +174,47 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    type Feature struct{}
 
    func (Feature) Name() string { return "reviews" }
+
+   func (Feature) Init(h sdk.Host) error {
+   	sub, err := fs.Sub(migrations, "migrations")
+   	if err != nil {
+   		return err
+   	}
+   	h.Schema(sdk.Schema{Migrations: sub})
+
+   	h.Handle(addOp(h))
+   	h.Handle(listOp(h))
+   	return nil
+   }
+   ```
+
+5. Make `features/reviews/model.go`. It holds the types that more than one operation uses:
+
+   ```go
+   package reviews
+
+   type productReq struct {
+   	Product string `json:"product"`
+   }
+
+   type review struct {
+   	Author  string `json:"author"`
+   	Stars   int    `json:"stars"`
+   	Comment string `json:"comment"`
+   }
+   ```
+
+6. Make `features/reviews/add.go`:
+
+   ```go
+   package reviews
+
+   import (
+   	"context"
+   	"errors"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
 
    type addReq struct {
    	Product string `json:"product"`
@@ -192,31 +231,9 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    	return nil
    }
 
-   type productReq struct {
-   	Product string `json:"product"`
-   }
-
-   type review struct {
-   	Author  string `json:"author"`
-   	Stars   int    `json:"stars"`
-   	Comment string `json:"comment"`
-   }
-
-   type listResp struct {
-   	Count   int      `json:"count"`
-   	Average float64  `json:"average"`
-   	Reviews []review `json:"reviews"`
-   }
-
-   func (Feature) Init(h sdk.Host) error {
-   	sub, err := fs.Sub(migrations, "migrations")
-   	if err != nil {
-   		return err
-   	}
-   	h.Schema(sdk.Schema{Migrations: sub})
-
-   	// add: a signed-in user writes or changes their review of a product.
-   	h.Handle(sdk.Op{
+   // addOp: a signed-in user writes or changes their review of a product.
+   func addOp(h sdk.Host) sdk.Op {
+   	return sdk.Op{
    		Name:    "add",
    		Access:  sdk.User,
    		Request: addReq{},
@@ -228,10 +245,30 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    				return err
    			})
    		}),
-   	})
+   	}
+   }
+   ```
 
-   	// list: anyone reads the reviews of a product, with the average.
-   	h.Handle(sdk.Op{
+7. Make `features/reviews/list.go`:
+
+   ```go
+   package reviews
+
+   import (
+   	"context"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   type listResp struct {
+   	Count   int      `json:"count"`
+   	Average float64  `json:"average"`
+   	Reviews []review `json:"reviews"`
+   }
+
+   // listOp: anyone reads the reviews of a product, with the average.
+   func listOp(h sdk.Host) sdk.Op {
+   	return sdk.Op{
    		Name:     "list",
    		Access:   sdk.Public,
    		Request:  productReq{},
@@ -263,12 +300,11 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    			})
    			return out, err
    		}),
-   	})
-   	return nil
+   	}
    }
    ```
 
-5. Restart `kernelctl dev`, then call the operations:
+8. Restart `kernelctl dev`, then call the operations:
 
    ```sh
    curl -XPOST localhost:8080/v1/reviews/add -H "X-Api-Key: $ALICE_KEY" -d '{"product":"book","stars":4}'
@@ -281,7 +317,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    # 200 {"count":2,"average":4.5,"reviews":[{"author":"alice","stars":4,"comment":""},{"author":"staff-1","stars":5,"comment":"Very good"}]}
    ```
 
-6. Look at the table:
+9. Look at the table:
 
    ```sh
    docker compose exec postgres psql -U shop -c '\d reviews.reviews'

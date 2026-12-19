@@ -21,16 +21,15 @@ The kernel puts the name of the feature at the start of each key. Thus two featu
 
 ## Step 1: Use the cache in the catalog
 
-Replace the contents of `features/catalog/catalog.go` with this code:
+Two files change: `catalog.go` and `get.go`. The other files stay as they are. `add.go`, `list.go` and `model.go` do not know about the cache. This is the use of one file for each operation: a change to one operation does not touch the others.
+
+In `catalog.go`, `Init` declares the key space and gives the handle to `get`. Replace the contents of `features/catalog/catalog.go`:
 
 ```go
 // Package catalog shows the products of the shop. Staff add the products.
 package catalog
 
 import (
-	"context"
-	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/gopcorn/kernel/sdk"
@@ -42,24 +41,29 @@ type Feature struct{}
 func (Feature) Name() string    { return "catalog" }
 func (Feature) Version() string { return "0.3.0" }
 
-// Product is one thing that the shop sells. Price is in cents.
-type Product struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Price int64  `json:"price"`
-}
+func (Feature) Init(h sdk.Host) error {
+	// A cache key space. Each product stays in the cache for 5 minutes.
+	h.Keys(sdk.KeySpace{Name: "product", TTL: 5 * time.Minute})
 
-// Validate runs before the handler of "add". An error becomes the answer.
-func (p *Product) Validate() error {
-	if p.ID == "" || p.Name == "" || p.Price <= 0 {
-		return errors.New("id, name and a positive price are required")
-	}
+	h.Handle(addOp(h))
+	h.Handle(listOp(h))
+	h.Handle(getOp(h, h.Key("product")))
 	return nil
 }
+```
 
-type listResp struct {
-	Products []Product `json:"products"`
-}
+In `get.go`, `getOp` takes the handle of the cache. Replace the contents of `features/catalog/get.go`:
+
+```go
+package catalog
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
 
 type getReq struct {
 	ID string `json:"id"`
@@ -72,67 +76,8 @@ func (r *getReq) Validate() error {
 	return nil
 }
 
-// The store keeps keys and values. These are the keys of this feature:
-//
-//	product:<id>  one Product
-//	index         the IDs of all products, in the order they were added
-const indexKey = "index"
-
-func productKey(id string) string { return "product:" + id }
-
-func (Feature) Init(h sdk.Host) error {
-	// A cache key space. Each product stays in the cache for 5 minutes.
-	h.Keys(sdk.KeySpace{Name: "product", TTL: 5 * time.Minute})
-	cache := h.Key("product")
-
-	h.Handle(sdk.Op{
-		Name:     "add",
-		Access:   sdk.Admin,                 // only an operator...
-		Requires: []string{"catalog:write"}, // ...that holds this scope
-		Request:  Product{},
-		Response: Product{},
-		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in Product) (Product, error) {
-			// InTx writes all changes or no changes.
-			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				ids, err := sdk.GetJSON[[]string](ctx, tx, indexKey)
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
-					return err
-				}
-				if _, err := tx.Get(ctx, productKey(in.ID)); err == nil {
-					return sdk.Err(409, "exists", "a product with this id exists")
-				}
-				if err := sdk.PutJSON(ctx, tx, productKey(in.ID), in); err != nil {
-					return err
-				}
-				return sdk.PutJSON(ctx, tx, indexKey, append(ids, in.ID))
-			})
-			return in, err
-		}),
-	})
-	h.Handle(sdk.Op{
-		Name:     "list",
-		Access:   sdk.Public,
-		Response: listResp{},
-		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (listResp, error) {
-			out := listResp{Products: []Product{}}
-			ids, err := sdk.GetJSON[[]string](ctx, h.Store(), indexKey)
-			if errors.Is(err, sdk.ErrNotFound) {
-				return out, nil // no products yet
-			}
-			if err != nil {
-				return out, err
-			}
-			for _, id := range ids {
-				p, err := sdk.GetJSON[Product](ctx, h.Store(), productKey(id))
-				if err != nil {
-					return out, err
-				}
-				out.Products = append(out.Products, p)
-			}
-			return out, nil
-		}),
-	})
-	h.Handle(sdk.Op{
+func getOp(h sdk.Host, cache sdk.KeyHandle) sdk.Op {
+	return sdk.Op{
 		Name:     "get",
 		Access:   sdk.Public,
 		Request:  getReq{},
@@ -146,7 +91,7 @@ func (Feature) Init(h sdk.Host) error {
 				}
 			}
 			// 2. If it is not there, read the store.
-			p, err := sdk.GetJSON[Product](ctx, h.Store(), productKey(in.ID))
+			p, err := loadProduct(ctx, h.Store(), in.ID)
 			if errors.Is(err, sdk.ErrNotFound) {
 				return Product{}, sdk.Err(404, "not_found", "no product with this id")
 			}
@@ -160,8 +105,7 @@ func (Feature) Init(h sdk.Host) error {
 			}
 			return p, nil
 		}),
-	})
-	return nil
+	}
 }
 ```
 

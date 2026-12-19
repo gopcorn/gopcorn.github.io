@@ -4,7 +4,7 @@ weight: 3
 type: docs
 ---
 
-In this chapter, the catalog keeps its products in the store of the kernel. Staff add products with a new operation, `add`. Only an operator can call it.
+In this chapter, the catalog keeps its products in the store of the kernel. Staff add products with a new operation, `add`. Only an operator can call it. The catalog also grows, so you split it into files.
 
 ## The store
 
@@ -21,12 +21,49 @@ Each feature has its own store. It is a key-value store:
 
 A feature cannot read the store of another feature. The kernel gives each feature its own place: its own schema in Postgres, its own database in MariaDB, or its own file in SQLite. In this chapter, the store is in memory, in the kernel. Chapter 5 moves it to Postgres. The feature code does not change.
 
-## Step 1: Change the catalog
+## Step 1: Split the catalog into files
 
-Replace the contents of `features/catalog/catalog.go` with this code:
+The catalog now has three operations and logic that more than one operation uses. One file would grow long, and a change to one operation would sit among the others. Thus split the feature. All the files are in the package `catalog`, so each file sees the names in the other files.
+
+| File | What it holds |
+| --- | --- |
+| `catalog.go` | The feature: its name, its version and `Init`. `Init` only lists the operations. |
+| `model.go` | The types, the keys of the store and the functions that more than one operation uses. |
+| `add.go`, `list.go`, `get.go` | One operation in each file: its request and response types, its `Validate` method and one function that returns the `sdk.Op`. |
+
+Use this layout for each feature that has more than one operation:
+
+- Write each operation as a function that takes the host and returns an `sdk.Op`, for example `func addOp(h sdk.Host) sdk.Op`. `Init` calls `h.Handle(addOp(h))`.
+- Write code that two operations use one time, in `model.go`. In the catalog, `add` and `list` both read the list of IDs, and `list` and `get` both read a product. Thus `model.go` has `loadIndex` and `loadProduct`. When the code changes, you change it in one place.
+- A function in `model.go` takes an `sdk.Tx`. The store and a transaction are both an `sdk.Tx`, so the same function works inside and outside `InTx`.
+- Keep the tests in one file, `catalog_test.go`. A test calls the feature through `Dispatch`, so it does not change when you move code between files.
+
+Make the files. First, replace the contents of `features/catalog/catalog.go`:
 
 ```go
 // Package catalog shows the products of the shop. Staff add the products.
+package catalog
+
+import "github.com/gopcorn/kernel/sdk"
+
+// Feature is what the kernel loads.
+type Feature struct{}
+
+func (Feature) Name() string    { return "catalog" }
+func (Feature) Version() string { return "0.2.0" }
+
+// Init only lists the operations. Each operation is in its own file.
+func (Feature) Init(h sdk.Host) error {
+	h.Handle(addOp(h))
+	h.Handle(listOp(h))
+	h.Handle(getOp(h))
+	return nil
+}
+```
+
+Make `features/catalog/model.go`:
+
+```go
 package catalog
 
 import (
@@ -35,12 +72,6 @@ import (
 
 	"github.com/gopcorn/kernel/sdk"
 )
-
-// Feature is what the kernel loads.
-type Feature struct{}
-
-func (Feature) Name() string    { return "catalog" }
-func (Feature) Version() string { return "0.2.0" }
 
 // Product is one thing that the shop sells. Price is in cents.
 type Product struct {
@@ -57,21 +88,6 @@ func (p *Product) Validate() error {
 	return nil
 }
 
-type listResp struct {
-	Products []Product `json:"products"`
-}
-
-type getReq struct {
-	ID string `json:"id"`
-}
-
-func (r *getReq) Validate() error {
-	if r.ID == "" {
-		return errors.New("id is required")
-	}
-	return nil
-}
-
 // The store keeps keys and values. These are the keys of this feature:
 //
 //	product:<id>  one Product
@@ -80,8 +96,35 @@ const indexKey = "index"
 
 func productKey(id string) string { return "product:" + id }
 
-func (Feature) Init(h sdk.Host) error {
-	h.Handle(sdk.Op{
+// loadIndex returns the IDs of all products. No products yet is not an error.
+// "add" and "list" both need it. tx can be the store or a transaction.
+func loadIndex(ctx context.Context, tx sdk.Tx) ([]string, error) {
+	ids, err := sdk.GetJSON[[]string](ctx, tx, indexKey)
+	if errors.Is(err, sdk.ErrNotFound) {
+		return nil, nil
+	}
+	return ids, err
+}
+
+// loadProduct returns one product. A missing product gives sdk.ErrNotFound.
+func loadProduct(ctx context.Context, tx sdk.Tx, id string) (Product, error) {
+	return sdk.GetJSON[Product](ctx, tx, productKey(id))
+}
+```
+
+Make `features/catalog/add.go`:
+
+```go
+package catalog
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+func addOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "add",
 		Access:   sdk.Admin, // only an operator can add products
 		Request:  Product{},
@@ -89,8 +132,8 @@ func (Feature) Init(h sdk.Host) error {
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in Product) (Product, error) {
 			// InTx writes all changes or no changes.
 			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				ids, err := sdk.GetJSON[[]string](ctx, tx, indexKey)
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				ids, err := loadIndex(ctx, tx)
+				if err != nil {
 					return err
 				}
 				if _, err := tx.Get(ctx, productKey(in.ID)); err == nil {
@@ -103,22 +146,38 @@ func (Feature) Init(h sdk.Host) error {
 			})
 			return in, err
 		}),
-	})
-	h.Handle(sdk.Op{
+	}
+}
+```
+
+Make `features/catalog/list.go`:
+
+```go
+package catalog
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type listResp struct {
+	Products []Product `json:"products"`
+}
+
+func listOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "list",
 		Access:   sdk.Public,
 		Response: listResp{},
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (listResp, error) {
 			out := listResp{Products: []Product{}}
-			ids, err := sdk.GetJSON[[]string](ctx, h.Store(), indexKey)
-			if errors.Is(err, sdk.ErrNotFound) {
-				return out, nil // no products yet
-			}
+			ids, err := loadIndex(ctx, h.Store())
 			if err != nil {
 				return out, err
 			}
 			for _, id := range ids {
-				p, err := sdk.GetJSON[Product](ctx, h.Store(), productKey(id))
+				p, err := loadProduct(ctx, h.Store(), id)
 				if err != nil {
 					return out, err
 				}
@@ -126,29 +185,56 @@ func (Feature) Init(h sdk.Host) error {
 			}
 			return out, nil
 		}),
-	})
-	h.Handle(sdk.Op{
+	}
+}
+```
+
+Make `features/catalog/get.go`:
+
+```go
+package catalog
+
+import (
+	"context"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type getReq struct {
+	ID string `json:"id"`
+}
+
+func (r *getReq) Validate() error {
+	if r.ID == "" {
+		return errors.New("id is required")
+	}
+	return nil
+}
+
+func getOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "get",
 		Access:   sdk.Public,
 		Request:  getReq{},
 		Response: Product{},
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in getReq) (Product, error) {
-			p, err := sdk.GetJSON[Product](ctx, h.Store(), productKey(in.ID))
+			p, err := loadProduct(ctx, h.Store(), in.ID)
 			if errors.Is(err, sdk.ErrNotFound) {
 				return Product{}, sdk.Err(404, "not_found", "no product with this id")
 			}
 			return p, err
 		}),
-	})
-	return nil
+	}
 }
 ```
 
 Important points in this code:
 
-- The store has no "list all keys" function. Thus the feature keeps its own list of IDs in the key `index`.
+- The store has no "list all keys" function. Thus the feature keeps its own list of IDs in the key `index`. `loadIndex` reads it. A missing index is not an error: it means that there are no products yet.
 - `add` reads the index, writes the product and writes the index in one transaction. If one step fails, no step stays.
 - `Access: sdk.Admin` lets only operators call `add`. An anonymous caller gets 401. A signed-in user who is not an operator gets 403.
+- `get` turns `sdk.ErrNotFound` into a 404 with a clear message. `list` does not, because a product that is in the index but not in the store is a fault in the data, not a missing product. The caller gets 500 and the kernel logs the error.
 
 ## Step 2: Test it through the kernel
 

@@ -10,7 +10,7 @@ A call (chapter 7) waits for an answer. An event does not. `orders` does not kno
 
 ## Step 1: Publish the event
 
-In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then replace the end of the `place` handler, after the `InTx` that saves the order, with this code:
+Only `features/orders/place.go` changes. Add `"encoding/json"` to its imports. Then replace the end of the handler, after the `InTx` that saves the order, with this code:
 
 ```go
 			if err != nil {
@@ -33,26 +33,40 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
    rm features/notifier/notifier_test.go
    ```
 
-2. Replace the contents of `features/notifier/notifier.go` with this code:
+2. Make the feature in files. The notifier has a subscription and one operation, and both read the inbox of a user. Thus `model.go` has `loadInbox`. Replace the contents of `features/notifier/notifier.go`:
 
    ```go
    // Package notifier tells users about their orders. It reacts to the event
    // order.placed. It does not call other features, and they do not call it.
    package notifier
 
-   import (
-   	"context"
-   	"encoding/json"
-   	"errors"
-
-   	"github.com/gopcorn/kernel/sdk"
-   )
+   import "github.com/gopcorn/kernel/sdk"
 
    // Feature is what the kernel loads.
    type Feature struct{}
 
    func (Feature) Name() string    { return "notifier" }
    func (Feature) Version() string { return "0.1.0" }
+
+   func (Feature) Init(h sdk.Host) error {
+   	// Subscribe in Init.
+   	h.Bus().Subscribe("order.placed", onOrderPlaced(h))
+   	h.Handle(inboxOp(h))
+   	return nil
+   }
+   ```
+
+3. Make `features/notifier/model.go`:
+
+   ```go
+   package notifier
+
+   import (
+   	"context"
+   	"errors"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
 
    // order has the fields of the event that notifier uses.
    type order struct {
@@ -67,10 +81,33 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
 
    func inboxKey(user string) string { return "inbox:" + user }
 
-   func (Feature) Init(h sdk.Host) error {
-   	// Subscribe in Init. The kernel can deliver an event more than one time,
-   	// so the handler remembers each order that it saw.
-   	h.Bus().Subscribe("order.placed", func(ctx context.Context, e sdk.Event) error {
+   // loadInbox returns the inbox of a user. A user without messages has an
+   // empty inbox. The event handler and the "inbox" operation both need it.
+   func loadInbox(ctx context.Context, tx sdk.Tx, user string) (inbox, error) {
+   	in, err := sdk.GetJSON[inbox](ctx, tx, inboxKey(user))
+   	if errors.Is(err, sdk.ErrNotFound) {
+   		return inbox{Messages: []string{}}, nil
+   	}
+   	return in, err
+   }
+   ```
+
+4. Make `features/notifier/subscribe.go`. It holds the event handler:
+
+   ```go
+   package notifier
+
+   import (
+   	"context"
+   	"encoding/json"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   // onOrderPlaced handles the event order.placed. The kernel can deliver an
+   // event more than one time, so the handler remembers each order that it saw.
+   func onOrderPlaced(h sdk.Host) sdk.EventHandler {
+   	return func(ctx context.Context, e sdk.Event) error {
    		var o order
    		if err := json.Unmarshal(e.Payload, &o); err != nil {
    			h.Log().WarnContext(ctx, "bad order.placed event", "err", err)
@@ -80,8 +117,8 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
    			if _, err := tx.Get(ctx, "seen:"+o.ID); err == nil {
    				return nil // this order was done before
    			}
-   			in, err := sdk.GetJSON[inbox](ctx, tx, inboxKey(o.User))
-   			if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+   			in, err := loadInbox(ctx, tx, o.User)
+   			if err != nil {
    				return err // an error makes the kernel try the event again
    			}
    			in.Messages = append(in.Messages, "We got your order "+o.ID+" for "+o.Product+".")
@@ -90,21 +127,30 @@ In `features/orders/orders.go`, add `"encoding/json"` to the imports. Then repla
    			}
    			return sdk.PutJSON(ctx, tx, inboxKey(o.User), in)
    		})
-   	})
+   	}
+   }
+   ```
 
-   	h.Handle(sdk.Op{
+5. Make `features/notifier/inbox.go`. It holds the operation:
+
+   ```go
+   package notifier
+
+   import (
+   	"context"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   func inboxOp(h sdk.Host) sdk.Op {
+   	return sdk.Op{
    		Name:     "inbox",
    		Access:   sdk.User,
    		Response: inbox{},
    		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (inbox, error) {
-   			in, err := sdk.GetJSON[inbox](ctx, h.Store(), inboxKey(r.Caller.Subject))
-   			if errors.Is(err, sdk.ErrNotFound) {
-   				return inbox{Messages: []string{}}, nil
-   			}
-   			return in, err
+   			return loadInbox(ctx, h.Store(), r.Caller.Subject)
    		}),
-   	})
-   	return nil
+   	}
    }
    ```
 

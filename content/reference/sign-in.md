@@ -31,10 +31,10 @@ The sign-in decides who the caller is: anonymous, an end user or an operator, an
 
 ## Step 1: Require a scope
 
-In `features/catalog/catalog.go`, add `Requires` to the `add` operation:
+In `features/catalog/add.go`, add `Requires` to the `add` operation. This is the only file of the feature that changes, because each operation has its own file:
 
 ```go
-h.Handle(sdk.Op{
+return sdk.Op{
 	Name:     "add",
 	Access:   sdk.Admin,                 // only an operator...
 	Requires: []string{"catalog:write"}, // ...that holds this scope

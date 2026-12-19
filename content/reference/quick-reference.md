@@ -58,6 +58,18 @@ type Handler func(ctx context.Context, req Request) Response
 
 Optional methods of a feature: `Version() string` (shown in `kernelctl features`) and `Provide(h Host) error` (typed services).
 
+## Layout of a feature
+
+| File | What it holds |
+| --- | --- |
+| `<feature>.go` | `Feature`, `Name`, `Version` and `Init`. `Init` only calls `h.Handle(xxxOp(h))` for each operation. |
+| `model.go` | Types, store keys and the functions that more than one operation uses, for example `loadBalance`. A function takes an `sdk.Tx`, so it works on the store and inside `InTx`. |
+| `<operation>.go` | One operation: its request type, its `Validate` method and `func xxxOp(h sdk.Host) sdk.Op`. |
+| `contracts.go` | Optional. The types of the requests and answers of other features that this feature calls. |
+| `<feature>_test.go` | The tests of the feature. |
+
+Keep a feature with one or two small operations in one file. Split it when a file is hard to read or when two operations repeat the same code. All the files are in one package, so no import changes when you move code.
+
 ## HTTP
 
 - Each operation is `POST /v1/{feature}/{op}`. The kernel gives the body and the `Idempotency-Key` header to the feature without changes.

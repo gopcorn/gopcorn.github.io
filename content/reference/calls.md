@@ -31,10 +31,33 @@ The wallet has three operations, one for each access level that is not `Public`:
 | `credit` | `Admin` and the scope `wallet:credit` | Staff add money. |
 | `debit` | `Internal` | Only other features. An outside caller gets 404, as if the operation does not exist. |
 
-Replace the contents of `features/wallet/wallet.go` with this code:
+Each feature has `<feature>.go` for the wiring, `model.go` for the shared code, and one file for each operation, as in chapter 3. The three operations of the wallet all read and write a balance, so `model.go` has `loadBalance` and `saveBalance`. You write that code one time.
+
+Replace the contents of `features/wallet/wallet.go`:
 
 ```go
 // Package wallet keeps one balance for each user, in cents.
+package wallet
+
+import "github.com/gopcorn/kernel/sdk"
+
+// Feature is what the kernel loads.
+type Feature struct{}
+
+func (Feature) Name() string    { return "wallet" }
+func (Feature) Version() string { return "0.1.0" }
+
+func (Feature) Init(h sdk.Host) error {
+	h.Handle(balanceOp(h))
+	h.Handle(creditOp(h))
+	h.Handle(debitOp(h))
+	return nil
+}
+```
+
+Make `features/wallet/model.go`:
+
+```go
 package wallet
 
 import (
@@ -44,15 +67,64 @@ import (
 	"github.com/gopcorn/kernel/sdk"
 )
 
-// Feature is what the kernel loads.
-type Feature struct{}
-
-func (Feature) Name() string    { return "wallet" }
-func (Feature) Version() string { return "0.1.0" }
-
 type balance struct {
 	Amount int64 `json:"amount"`
 }
+
+func balanceKey(user string) string { return "balance:" + user }
+
+// loadBalance returns the balance of a user. A user without a balance has 0.
+// All three operations need this, so it is written one time. tx can be the
+// store or a transaction.
+func loadBalance(ctx context.Context, tx sdk.Tx, user string) (balance, error) {
+	b, err := sdk.GetJSON[balance](ctx, tx, balanceKey(user))
+	if errors.Is(err, sdk.ErrNotFound) {
+		return balance{}, nil
+	}
+	return b, err
+}
+
+// saveBalance writes the balance of a user.
+func saveBalance(ctx context.Context, tx sdk.Tx, user string, b balance) error {
+	return sdk.PutJSON(ctx, tx, balanceKey(user), b)
+}
+```
+
+Make `features/wallet/balance.go`:
+
+```go
+package wallet
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+// balanceOp: a signed-in user reads their own balance.
+func balanceOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
+		Name:     "balance",
+		Access:   sdk.User,
+		Response: balance{},
+		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (balance, error) {
+			return loadBalance(ctx, h.Store(), r.Caller.Subject)
+		}),
+	}
+}
+```
+
+Make `features/wallet/credit.go`:
+
+```go
+package wallet
+
+import (
+	"context"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
 
 type creditReq struct {
 	User   string `json:"user"`
@@ -66,30 +138,9 @@ func (r *creditReq) Validate() error {
 	return nil
 }
 
-type debitReq struct {
-	User   string `json:"user"`
-	Amount int64  `json:"amount"`
-}
-
-func balanceKey(user string) string { return "balance:" + user }
-
-func (Feature) Init(h sdk.Host) error {
-	// balance: a signed-in user reads their own balance.
-	h.Handle(sdk.Op{
-		Name:     "balance",
-		Access:   sdk.User,
-		Response: balance{},
-		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (balance, error) {
-			b, err := sdk.GetJSON[balance](ctx, h.Store(), balanceKey(r.Caller.Subject))
-			if errors.Is(err, sdk.ErrNotFound) {
-				return balance{}, nil
-			}
-			return b, err
-		}),
-	})
-
-	// credit: staff add money to the wallet of a user.
-	h.Handle(sdk.Op{
+// creditOp: staff add money to the wallet of a user.
+func creditOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "credit",
 		Access:   sdk.Admin,
 		Requires: []string{"wallet:credit"},
@@ -98,21 +149,43 @@ func (Feature) Init(h sdk.Host) error {
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in creditReq) (balance, error) {
 			var out balance
 			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				b, err := sdk.GetJSON[balance](ctx, tx, balanceKey(in.User))
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				b, err := loadBalance(ctx, tx, in.User)
+				if err != nil {
 					return err
 				}
 				b.Amount += in.Amount
 				out = b
-				return sdk.PutJSON(ctx, tx, balanceKey(in.User), b)
+				return saveBalance(ctx, tx, in.User, b)
 			})
 			return out, err
 		}),
-	})
+	}
+}
+```
 
-	// debit: only other features can call it. An outside caller gets 404.
-	// The idempotency key makes a repeated debit do nothing.
-	h.Handle(sdk.Op{
+Make `features/wallet/debit.go`:
+
+```go
+package wallet
+
+import (
+	"context"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type debitReq struct {
+	User   string `json:"user"`
+	Amount int64  `json:"amount"`
+}
+
+func debitKey(key string) string { return "debit:" + key }
+
+// debitOp: only other features can call it. An outside caller gets 404.
+// The idempotency key makes a repeated debit do nothing.
+func debitOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "debit",
 		Access:   sdk.Internal,
 		Request:  debitReq{},
@@ -124,7 +197,7 @@ func (Feature) Init(h sdk.Host) error {
 			var out balance
 			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
 				// Did a debit with this key happen before? Then return its result.
-				done, err := sdk.GetJSON[balance](ctx, tx, "debit:"+r.Key)
+				done, err := sdk.GetJSON[balance](ctx, tx, debitKey(r.Key))
 				if err == nil {
 					out = done
 					return nil
@@ -132,8 +205,8 @@ func (Feature) Init(h sdk.Host) error {
 				if !errors.Is(err, sdk.ErrNotFound) {
 					return err
 				}
-				b, err := sdk.GetJSON[balance](ctx, tx, balanceKey(in.User))
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				b, err := loadBalance(ctx, tx, in.User)
+				if err != nil {
 					return err
 				}
 				if b.Amount < in.Amount {
@@ -141,15 +214,14 @@ func (Feature) Init(h sdk.Host) error {
 				}
 				b.Amount -= in.Amount
 				out = b
-				if err := sdk.PutJSON(ctx, tx, balanceKey(in.User), b); err != nil {
+				if err := saveBalance(ctx, tx, in.User, b); err != nil {
 					return err
 				}
-				return sdk.PutJSON(ctx, tx, "debit:"+r.Key, b)
+				return sdk.PutJSON(ctx, tx, debitKey(r.Key), b)
 			})
 			return out, err
 		}),
-	})
-	return nil
+	}
 }
 ```
 
@@ -157,12 +229,34 @@ func (Feature) Init(h sdk.Host) error {
 
 ## Step 3: Write the orders feature
 
-Replace the contents of `features/orders/orders.go` with this code:
+`orders` has two operations and a few types that belong to other features. Thus it has `orders.go`, `model.go`, `contracts.go` and one file for each operation. The types of the other features have their own file, `contracts.go`, so you see in one place what `orders` expects from them.
+
+Replace the contents of `features/orders/orders.go`:
 
 ```go
 // Package orders takes orders. It gets the price from the catalog and
 // charges the wallet. It does not import either feature: it sends JSON
 // through the kernel.
+package orders
+
+import "github.com/gopcorn/kernel/sdk"
+
+// Feature is what the kernel loads.
+type Feature struct{}
+
+func (Feature) Name() string    { return "orders" }
+func (Feature) Version() string { return "0.1.0" }
+
+func (Feature) Init(h sdk.Host) error {
+	h.Handle(placeOp(h))
+	h.Handle(mineOp(h))
+	return nil
+}
+```
+
+Make `features/orders/model.go`:
+
+```go
 package orders
 
 import (
@@ -172,12 +266,6 @@ import (
 	"github.com/gopcorn/kernel/sdk"
 )
 
-// Feature is what the kernel loads.
-type Feature struct{}
-
-func (Feature) Name() string    { return "orders" }
-func (Feature) Version() string { return "0.1.0" }
-
 // Order is one order. Its ID is the idempotency key of the request.
 type Order struct {
 	ID      string `json:"id"`
@@ -185,6 +273,55 @@ type Order struct {
 	Product string `json:"product"`
 	Price   int64  `json:"price"`
 }
+
+func orderKey(id string) string  { return "order:" + id }
+func userKey(user string) string { return "user:" + user }
+
+// userOrderIDs returns the IDs of the orders of a user, oldest first. A user
+// without orders gives an empty list. "place" and "mine" both need it.
+func userOrderIDs(ctx context.Context, tx sdk.Tx, user string) ([]string, error) {
+	ids, err := sdk.GetJSON[[]string](ctx, tx, userKey(user))
+	if errors.Is(err, sdk.ErrNotFound) {
+		return nil, nil
+	}
+	return ids, err
+}
+```
+
+Make `features/orders/contracts.go`:
+
+```go
+package orders
+
+// These types have the same JSON as the requests and answers of the other
+// features. They are the only thing that orders knows about them. They are
+// the contract between the features, so they have their own file.
+
+type product struct {
+	Price int64 `json:"price"`
+}
+
+type productReq struct {
+	ID string `json:"id"`
+}
+
+type debitReq struct {
+	User   string `json:"user"`
+	Amount int64  `json:"amount"`
+}
+```
+
+Make `features/orders/place.go`:
+
+```go
+package orders
+
+import (
+	"context"
+	"errors"
+
+	"github.com/gopcorn/kernel/sdk"
+)
 
 type placeReq struct {
 	Product string `json:"product"`
@@ -197,28 +334,8 @@ func (r *placeReq) Validate() error {
 	return nil
 }
 
-type listResp struct {
-	Orders []Order `json:"orders"`
-}
-
-// These types have the same JSON as the requests and answers of the other
-// features. They are the only thing that orders knows about them.
-type product struct {
-	Price int64 `json:"price"`
-}
-type productReq struct {
-	ID string `json:"id"`
-}
-type debitReq struct {
-	User   string `json:"user"`
-	Amount int64  `json:"amount"`
-}
-
-func orderKey(id string) string  { return "order:" + id }
-func userKey(user string) string { return "user:" + user }
-
-func (Feature) Init(h sdk.Host) error {
-	h.Handle(sdk.Op{
+func placeOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "place",
 		Access:   sdk.User,
 		Request:  placeReq{},
@@ -250,8 +367,8 @@ func (Feature) Init(h sdk.Host) error {
 			// 3. Save the order, and add it to the list of the user.
 			o := Order{ID: r.Key, User: user, Product: in.Product, Price: p.Price}
 			err = h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				ids, err := sdk.GetJSON[[]string](ctx, tx, userKey(user))
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				ids, err := userOrderIDs(ctx, tx, user)
+				if err != nil {
 					return err
 				}
 				if err := sdk.PutJSON(ctx, tx, orderKey(o.ID), o); err != nil {
@@ -261,18 +378,33 @@ func (Feature) Init(h sdk.Host) error {
 			})
 			return o, err
 		}),
-	})
+	}
+}
+```
 
-	h.Handle(sdk.Op{
+Make `features/orders/mine.go`:
+
+```go
+package orders
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+type listResp struct {
+	Orders []Order `json:"orders"`
+}
+
+func mineOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:     "mine",
 		Access:   sdk.User,
 		Response: listResp{},
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, _ struct{}) (listResp, error) {
 			out := listResp{Orders: []Order{}}
-			ids, err := sdk.GetJSON[[]string](ctx, h.Store(), userKey(r.Caller.Subject))
-			if errors.Is(err, sdk.ErrNotFound) {
-				return out, nil
-			}
+			ids, err := userOrderIDs(ctx, h.Store(), r.Caller.Subject)
 			if err != nil {
 				return out, err
 			}
@@ -285,8 +417,7 @@ func (Feature) Init(h sdk.Host) error {
 			}
 			return out, nil
 		}),
-	})
-	return nil
+	}
 }
 ```
 
@@ -295,7 +426,7 @@ Important points in this code:
 - `sdk.CallJSON[Req, Resp](ctx, h, feature, op, key, in)` calls another feature through the kernel. The kernel does its checks again: the switch of the feature, the timeout, the circuit breaker. It skips the access level and the scopes, because `orders` checked its own caller.
 - An error from the called feature comes back with its status. For example, `409 insufficient_funds` from the wallet goes to the caller of `place` without a change.
 - The client sends an `Idempotency-Key` header. `orders` uses it as the order ID. If the client sends the same order again, it gets the first order. The wallet does not take the money again.
-- `orders` declares its own small types (`product`, `debitReq`) with the same JSON as the other features. These types are the contract between the features.
+- `orders` declares its own small types (`product`, `debitReq`) with the same JSON as the other features. These types are the contract between the features. They are in `contracts.go`.
 
 ## Step 4: Test the features together
 
