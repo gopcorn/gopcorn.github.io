@@ -44,6 +44,7 @@ type Handler func(ctx context.Context, req Request) Response
 | --- | --- |
 | `sdk.JSON(fn)` | A typed handler: decodes, calls `Validate()`, calls `fn`, encodes. |
 | `sdk.Err(status, code, msg)` | An error with a status, from a handler. |
+| `sdk.InSQL(ctx, store, fn)` | Run `fn` in a transaction that can run SQL. A storage without SQL gives 501 `no_sql`. |
 | `sdk.StatusError(status, msg)` | An error from an HTTP status only. The code comes from the status text: `http.StatusNotFound` gives `not_found`. |
 | `sdk.StatusCode(status)` | The code for an HTTP status, for example `too_many_requests`. |
 | `sdk.Fail(status, code, msg)` | An error `Response`. An empty `code` comes from the status, as for `sdk.StatusError`. |

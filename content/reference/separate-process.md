@@ -117,7 +117,7 @@ curl -XPOST localhost:8080/v1/wallet/debit -H "X-Api-Key: $ALICE_KEY" -H "Idempo
 
 - `Store`, key spaces, `Bus` and `Schema` go through the kernel. The kernel uses the scope of the feature: its own schema and its own key prefix.
 - `InTx` is one transaction on the kernel for the time of the call. Each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.
-- **SQL works.** Use `tx.(sdk.SQL)` inside `InTx`, as in chapter 5. The statements run on the kernel, on the connection of the transaction. A `Query` returns 10,000 rows or fewer.
+- **SQL works.** Use `sdk.InSQL`, as in chapter 5. The statements run on the kernel, on the connection of the transaction. A `Query` returns 10,000 rows or fewer.
 - **Typed calls** (`sdk.Provide`, `sdk.Require`) work between features in the same features process. To call a feature in another process, use `CallJSON`.
 - `Subscribe` handlers run in the features process. The kernel sends the events over the socket.
 - Declare key spaces, the schema and subscriptions in `Init`. The features process sends them to the kernel when it connects.
