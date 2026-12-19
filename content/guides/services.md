@@ -42,13 +42,33 @@ The features process has no database passwords and no broker addresses. It asks 
    rm features/notifier/notifier_test.go features/wallet/wallet_test.go
    ```
 
-2. Replace the contents of the three feature files with the code below. The imports use the path `github.com/acme/shop/features/...`.
+2. Make the files. Each feature has the layout of [Guide 1](/guides/one-feature/): a file for the feature, `model.go` for the types and the code that its operations share, and one file for each operation. The imports use the path `github.com/acme/shop/features/...`.
 
-The wallet:
+The wallet has `wallet.go`, `model.go`, `credit.go` and `debit.go`. `credit` and `debit` both read a balance, so `model.go` has `loadBalance`. `DebitReq` and `DebitResp` start with a capital letter, because `orders` uses them as the contract of the call.
+
+`features/wallet/wallet.go`:
 
 ```go
 // Package wallet keeps balances. Its debit operation is Internal: only other
 // features can call it. An outside caller cannot.
+package wallet
+
+import "github.com/gopcorn/kernel/sdk"
+
+type Feature struct{}
+
+func (Feature) Name() string { return "wallet" }
+
+func (Feature) Init(h sdk.Host) error {
+	h.Handle(creditOp(h))
+	h.Handle(debitOp(h))
+	return nil
+}
+```
+
+`features/wallet/model.go`:
+
+```go
 package wallet
 
 import (
@@ -58,51 +78,91 @@ import (
 	"github.com/gopcorn/kernel/sdk"
 )
 
-type Feature struct{}
-
-func (Feature) Name() string { return "wallet" }
-
 type balance struct {
 	Amount int64 `json:"amount"`
 }
-type DebitReq struct {
-	User   string `json:"user"`
-	Amount int64  `json:"amount"`
+
+func balanceKey(user string) string { return "bal:" + user }
+
+// loadBalance returns the balance of a user. A user without a balance has 0.
+// "credit" and "debit" both need it. tx can be the store or a transaction.
+func loadBalance(ctx context.Context, tx sdk.Tx, user string) (balance, error) {
+	b, err := sdk.GetJSON[balance](ctx, tx, balanceKey(user))
+	if errors.Is(err, sdk.ErrNotFound) {
+		return balance{}, nil
+	}
+	return b, err
 }
-type DebitResp struct {
-	Left int64 `json:"left"`
-}
+```
+
+`features/wallet/credit.go`:
+
+```go
+package wallet
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
 type creditReq struct {
 	User   string `json:"user"`
 	Amount int64  `json:"amount"`
 }
 
-func (Feature) Init(h sdk.Host) error {
-	h.Handle(sdk.Op{
+func creditOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:   "credit",
 		Access: sdk.Admin, // staff add money to a wallet
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in creditReq) (balance, error) {
 			var out balance
 			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				b, err := sdk.GetJSON[balance](ctx, tx, "bal:"+in.User)
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				b, err := loadBalance(ctx, tx, in.User)
+				if err != nil {
 					return err
 				}
 				b.Amount += in.Amount
 				out = b
-				return sdk.PutJSON(ctx, tx, "bal:"+in.User, b)
+				return sdk.PutJSON(ctx, tx, balanceKey(in.User), b)
 			})
 			return out, err
 		}),
-	})
-	h.Handle(sdk.Op{
+	}
+}
+```
+
+`features/wallet/debit.go`:
+
+```go
+package wallet
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+// DebitReq and DebitResp are exported: other features use them as the
+// contract of the "debit" operation.
+type DebitReq struct {
+	User   string `json:"user"`
+	Amount int64  `json:"amount"`
+}
+
+type DebitResp struct {
+	Left int64 `json:"left"`
+}
+
+func debitOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:   "debit",
 		Access: sdk.Internal,
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in DebitReq) (DebitResp, error) {
 			var out DebitResp
 			err := h.Store().InTx(ctx, func(tx sdk.Tx) error {
-				b, err := sdk.GetJSON[balance](ctx, tx, "bal:"+in.User)
-				if err != nil && !errors.Is(err, sdk.ErrNotFound) {
+				b, err := loadBalance(ctx, tx, in.User)
+				if err != nil {
 					return err
 				}
 				if b.Amount < in.Amount {
@@ -110,18 +170,19 @@ func (Feature) Init(h sdk.Host) error {
 				}
 				b.Amount -= in.Amount
 				out = DebitResp{Left: b.Amount}
-				return sdk.PutJSON(ctx, tx, "bal:"+in.User, b)
+				return sdk.PutJSON(ctx, tx, balanceKey(in.User), b)
 			})
 			return out, err
 		}),
-	})
-	return nil
+	}
 }
 ```
 
-The orders feature calls the wallet with `sdk.CallJSON`. The call goes back through the kernel, so flags, timeouts, limits and the circuit breaker apply to it. The key `"debit:"+in.ID` goes to the wallet as the idempotency key of the call.
+The orders feature has `orders.go`, `model.go`, `place.go` and `recent.go`. It calls the wallet with `sdk.CallJSON`. The call goes back through the kernel, so flags, timeouts, limits and the circuit breaker apply to it. The key `"debit:"+in.ID` goes to the wallet as the idempotency key of the call.
 
 > **NOTE:** This wallet does not use the idempotency key. A real wallet must store the key with the debit and ignore repeats.
+
+`features/orders/orders.go`:
 
 ```go
 // Package orders takes an order. It charges the wallet, saves the order,
@@ -129,11 +190,8 @@ The orders feature calls the wallet with `sdk.CallJSON`. The call goes back thro
 package orders
 
 import (
-	"context"
-	"encoding/json"
 	"time"
 
-	"github.com/acme/shop/features/wallet"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -141,22 +199,49 @@ type Feature struct{}
 
 func (Feature) Name() string { return "orders" }
 
+func (Feature) Init(h sdk.Host) error {
+	h.Keys(sdk.KeySpace{Name: "recent", TTL: 10 * time.Minute}) // in Redis when the kernel has REDIS_URL
+
+	h.Handle(placeOp(h))
+	h.Handle(recentOp(h))
+	return nil
+}
+```
+
+`features/orders/model.go`:
+
+```go
+package orders
+
 type PlaceReq struct {
 	ID    string `json:"id"`
 	Item  string `json:"item"`
 	Price int64  `json:"price"`
 }
+
 type Order struct {
 	ID    string `json:"id"`
 	User  string `json:"user"`
 	Item  string `json:"item"`
 	Price int64  `json:"price"`
 }
+```
 
-func (Feature) Init(h sdk.Host) error {
-	h.Keys(sdk.KeySpace{Name: "recent", TTL: 10 * time.Minute}) // in Redis when the kernel has REDIS_URL
+`features/orders/place.go`:
 
-	h.Handle(sdk.Op{
+```go
+package orders
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/acme/shop/features/wallet"
+	"github.com/gopcorn/kernel/sdk"
+)
+
+func placeOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:   "place",
 		Access: sdk.User,
 		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in PlaceReq) (Order, error) {
@@ -182,8 +267,23 @@ func (Feature) Init(h sdk.Host) error {
 			}
 			return o, nil
 		}),
-	})
-	h.Handle(sdk.Op{
+	}
+}
+```
+
+`features/orders/recent.go`:
+
+```go
+package orders
+
+import (
+	"context"
+
+	"github.com/gopcorn/kernel/sdk"
+)
+
+func recentOp(h sdk.Host) sdk.Op {
+	return sdk.Op{
 		Name:   "recent",
 		Access: sdk.User,
 		Handle: func(ctx context.Context, r sdk.Request) sdk.Response {
@@ -196,15 +296,33 @@ func (Feature) Init(h sdk.Host) error {
 			}
 			return sdk.Response{Status: 200, Body: v}
 		},
-	})
+	}
+}
+```
+
+The notifier has `notifier.go` and `subscribe.go`. It has no operation, so it has no `model.go`.
+
+`features/notifier/notifier.go`:
+
+```go
+// Package notifier reacts to events. It never calls another feature.
+package notifier
+
+import "github.com/gopcorn/kernel/sdk"
+
+type Feature struct{}
+
+func (Feature) Name() string { return "notifier" }
+
+func (Feature) Init(h sdk.Host) error {
+	h.Bus().Subscribe("order.placed", onOrderPlaced(h))
 	return nil
 }
 ```
 
-The notifier:
+`features/notifier/subscribe.go`:
 
 ```go
-// Package notifier reacts to events. It never calls another feature.
 package notifier
 
 import (
@@ -215,20 +333,16 @@ import (
 	"github.com/gopcorn/kernel/sdk"
 )
 
-type Feature struct{}
-
-func (Feature) Name() string { return "notifier" }
-
-func (Feature) Init(h sdk.Host) error {
-	// Delivery is at least once. The order ID makes a second run do nothing.
-	h.Bus().Subscribe("order.placed", func(ctx context.Context, e sdk.Event) error {
+// onOrderPlaced handles the event order.placed. Delivery is at least once.
+// The order ID makes a second run do nothing.
+func onOrderPlaced(h sdk.Host) sdk.EventHandler {
+	return func(ctx context.Context, e sdk.Event) error {
 		var o orders.Order
 		if err := json.Unmarshal(e.Payload, &o); err != nil {
 			return nil // a bad event can never succeed, so do not retry it
 		}
 		return h.Store().Put(ctx, "sent:"+o.ID, []byte(o.User))
-	})
-	return nil
+	}
 }
 ```
 
