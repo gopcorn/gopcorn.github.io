@@ -36,6 +36,7 @@ One admin token for all people is dangerous: everybody can do everything, and th
    | `flags:write` | Switch any feature. |
    | `flags:write:<feature>` | Switch one feature. |
    | `policy:write` | Reload the policy file. |
+   | `actor:assert` | Name the person for whom a tool acts (`X-Admin-Actor`), so that the audit log shows who made a change. For the [dashboard](/dashboard/). |
 
    > **WARNING:** This file contains the tokens. Do not commit it.
 
@@ -198,16 +199,9 @@ To release a feature safely, increase the percent in steps: 10, 50, 100. To stop
 
 ## Step 6: Use the dashboard
 
-Open `http://localhost:8080/admin/ui` and paste the `ops` token.
+The kernel has no web page of its own. The [dashboard](/dashboard/) is a separate service that shows every kernel in one place, live, and sends a change to several kernels at once. It signs in to each kernel with an admin token, so give it a token with the scopes that it needs (the `ops` token above, plus `actor:assert`, is a good start). The dashboard disables the actions that the role of the person cannot do.
 
-| View | What it shows and does |
-| --- | --- |
-| Overview | Readiness, requests per second, the share of server errors, p95 latency, requests in flight, items that need attention, and sign-in results. |
-| Features | Switch a feature, set a rollout (0, 10, 50 or 100 %), add or remove tenant switches. It also shows the circuit and the operations. |
-| Operations | Each operation with its access level, scopes, guards, policy additions and request fields. |
-| Access | Sign-ins for each provider, the scopes of your token, and the policy file with a reload button. |
-
-The dashboard disables the actions that your token cannot do, and tells you the reason. Paste the `viewer` token to see this.
+If you only have one kernel and prefer the command line, `kernelctl` does the same things: `kernelctl features`, `ops`, `policy` and `op`.
 
 ## All options
 
@@ -237,7 +231,7 @@ operations:                     # one entry for each feature.op
 
 ### The admin API
 
-All routes need `Authorization: Bearer <admin token>` with the correct scope. `kernelctl` and the dashboard use these routes.
+All routes need `Authorization: Bearer <admin token>` with the correct scope. `kernelctl` and the [dashboard](/dashboard/) use these routes.
 
 | Route | Scope | Purpose |
 | --- | --- | --- |
@@ -250,7 +244,7 @@ All routes need `Authorization: Bearer <admin token>` with the correct scope. `k
 | `GET /admin/metrics` | `metrics` | Counts of calls, as JSON. |
 | `GET /metrics` | `metrics` | The same, in the Prometheus format. Chapter 11 uses it. |
 | `GET /admin/whoami` | any valid token | The name and scopes of the token. |
-| `GET /admin/ui` | none for the page | The dashboard. |
+| `GET /admin/stream` | `read` | A stream of live numbers and events for the dashboard. |
 
 An unknown token gets 401. A known token without the scope gets 403.
 

@@ -40,14 +40,14 @@ These changes are for programs that use the `kernel` package (the embedded kerne
 | Socket messages have a limit (16 MiB each, 8 MiB for a query result). | Page large query results with `LIMIT`. |
 | A write in `InTx` over the socket does not wait for an answer. A failed write stops the commit. | Nothing, if your code checks the error of `Commit`. Do not read the error of a `Put` as the only signal. |
 | The Postgres outbox table gets a `created_at` column. | Nothing. The kernel adds it at start. |
-| The default admin token (`change-me-please-0123`) shows as a warning in the dashboard and in `GET /admin/security`. | Set `KERNEL_ADMIN_TOKEN` to a long random value. |
+| The default admin token (`change-me-please-0123`) shows as a warning in `GET /admin/security`. | Set `KERNEL_ADMIN_TOKEN` to a long random value. |
 
 ## New settings that you can use
 
 | Setting | Use |
 | --- | --- |
 | `KERNEL_TLS_CERT`, `KERNEL_TLS_KEY`, `KERNEL_TLS_CLIENT_CA` | HTTPS and a client certificate. `SIGHUP` reads them again. |
-| `-admin-addr`, `KERNEL_ADMIN_ADDR` | Serve the admin API, the dashboard and metrics on their own address. |
+| `-admin-addr`, `KERNEL_ADMIN_ADDR` | Serve the admin API and metrics on their own address. |
 | `KERNEL_SOCKET_TOKEN_FILE`, `KERNEL_SOCKET_UIDS` | A secret and a list of users for the socket. |
 | `KERNEL_RATE_LIMIT_SCOPE=shared` | Rate limits shared by several kernels through Redis. |
 | `NAME_FILE` for secrets | Read `DATABASE_URL`, `REDIS_URL`, `KERNEL_ADMIN_TOKEN` and others from a file. |
@@ -58,6 +58,6 @@ See [Secure the kernel](/security/) for how to use them together.
 ## Check the upgrade
 
 1. Start the kernel and your features process. The log of the kernel shows each feature that joins.
-2. Open the dashboard. The Security card must show no warning that you did not expect.
+2. Read `GET /admin/security` (or the Security page of the [dashboard](/dashboard/)). It must show no warning that you did not expect.
 3. Run the calls of your own tests through the kernel.
 4. Restart the kernel while the features process runs. The features process joins again within a few seconds.

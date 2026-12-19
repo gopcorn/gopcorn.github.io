@@ -9,6 +9,8 @@ process cannot take the traffic, or when one instance may fail without an
 outage. Requests scale out without trouble: every instance serves any request.
 The settings and the data have to be shared, and this page lists what.
 
+**The kernel does not balance load.** Put any balancer or ingress that you like in front of the kernels (nginx, Envoy, a cloud balancer, Kubernetes). This page lists what the kernels need so that they work well behind it. To watch and change many kernels at once, use the [dashboard](/dashboard/).
+
 There are three ways to arrange it. Pick the one that matches your setup.
 
 | Arrangement | Where the features run | Where to start |
@@ -19,9 +21,8 @@ There are three ways to arrange it. Pick the one that matches your setup.
 
 ## The checklist
 
-Do all of these before you put a second instance behind a balancer. With
-`KERNEL_ENV=production` the kernel refuses the first one and warns about the
-second.
+Do all of these before you run a second instance. With
+`KERNEL_ENV=production` the kernel refuses the first one.
 
 1. **Use a database that all instances share.** Set `DATABASE_URL`
    (Postgres), `MARIADB_DSN`, or `MONGODB_URI`. `SQLITE_DIR` is a file on one
@@ -31,8 +32,7 @@ second.
    it.
 2. **Share the rate limit.** Set `REDIS_URL` (or `VALKEY_URL`) and
    `KERNEL_RATE_LIMIT_SCOPE=shared`. Without it each instance counts alone, and
-   with three instances a caller may send three times the limit. Production mode
-   logs a warning. With `KERNEL_RATE_LIMIT_ON_FAILURE=closed` the kernel answers 503
+   with three instances a caller may send three times the limit. With `KERNEL_RATE_LIMIT_ON_FAILURE=closed` the kernel answers 503
    when the cache is down, instead of counting alone.
 3. **Tell the kernel who the load balancer is.** Set
    `KERNEL_TRUSTED_PROXIES` to the addresses or networks of the balancers, for
@@ -50,7 +50,7 @@ second.
    `kernel_build_info`, and so in your dashboards. The default is the host name,
    which is right for a pod or a virtual machine. Use 1 to 64 letters, digits and
    `. _ : -`.
-5. **Point the balancer at `/readyz`.** It answers 503 while the kernel starts,
+5. **Check `/readyz` from your balancer or orchestrator.** It answers 503 while the kernel starts,
    while it drains, when a dependency fails (the database or the cache) and when
    the features process is gone or has not joined: see
    [Metrics](/operate/metrics/) for what each field says. `/healthz` is for the
@@ -80,8 +80,10 @@ Everything below is true for a kernel with the settings of the checklist.
 A request that goes through the balancer reaches any one instance. To change
 all of them, call the admin address of each instance directly, not through the
 balancer. Put the admin API on its own address (`KERNEL_ADMIN_ADDR`, as production
-mode requires) and list the instances of your service in the tool that you use
-to change them. 
+mode requires). The [dashboard](/dashboard/) does this for you: it connects to the
+admin address of every kernel, shows them side by side, and sends a change to the
+kernels that you choose, with the answer of each. `kernelctl` talks to one kernel
+at a time (`KERNEL_URL`).
 
 ## One kernel and many features processes
 
@@ -120,11 +122,3 @@ answers 503, wait a few seconds for the balancer to notice, and then shut the
 HTTP server down; the kernel binary does this with `KERNEL_DRAIN_DELAY` (default
 5 seconds). Your program must do the same, or the balancer sends requests to a
 process that has stopped listening.
-
-## How this was tested
-
-The checklist is tested with two kernels on one Postgres and one Redis
-(`TestTwoKernelsOnOnePostgresAndRedis` in `cmd/kernel`, part of the integration
-job in CI). Without the shared rate backend, the test sees 20 requests pass a burst
-of 10; with it, 10. It also checks that an exclusive runner starts once, and that
-50 events published from both kernels are each handled once.
