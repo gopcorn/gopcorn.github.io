@@ -1,0 +1,130 @@
+---
+title: "Run more than one instance"
+weight: 11
+type: docs
+---
+
+One kernel is enough for most services. You run more than one when a single
+process cannot take the traffic, or when one instance may fail without an
+outage. Requests scale out without trouble: every instance serves any request.
+The settings and the data have to be shared, and this page lists what.
+
+There are three ways to arrange it. Pick the one that matches your setup.
+
+| Arrangement | Where the features run | Where to start |
+| --- | --- | --- |
+| **Embedded**: your program contains the kernel | In the same process | [Embedded behind a balancer](#embedded-behind-a-balancer) |
+| **A kernel on every machine** | In a features process next to each kernel | [The checklist](#the-checklist) |
+| **One kernel, many features processes** | Features processes on other machines | Not supported. See [one kernel and many features processes](#one-kernel-and-many-features-processes) |
+
+## The checklist
+
+Do all of these before you put a second instance behind a balancer. With
+`KERNEL_ENV=production` the kernel refuses the first one and warns about the
+second.
+
+1. **Use a database that all instances share.** Set `DATABASE_URL`
+   (Postgres), `MARIADB_DSN`, or `MONGODB_URI`. `SQLITE_DIR` is a file on one
+   machine, so it is for one instance only. Without any of these the kernel keeps
+   its data in memory, and each instance has its own empty copy. Production mode
+   refuses to start in that case; set `KERNEL_STORAGE=memory` to say that you want
+   it.
+2. **Share the rate limit.** Set `REDIS_URL` (or `VALKEY_URL`) and
+   `KERNEL_RATE_LIMIT_SCOPE=shared`. Without it each instance counts alone, and
+   with three instances a caller may send three times the limit. Production mode
+   logs a warning. With `KERNEL_RATE_LIMIT_ON_FAILURE=closed` the kernel answers 503
+   when the cache is down, instead of counting alone.
+3. **Tell the kernel who the load balancer is.** Set
+   `KERNEL_TRUSTED_PROXIES` to the addresses or networks of the balancers, for
+   example `10.0.0.0/8,192.168.1.5`. Then the kernel reads the caller's address from
+   `X-Forwarded-For` for rate limits, the audit log (`From`), the admin sign-in
+   lockout and guards. Without it all anonymous callers share the address of the
+   balancer, and so one limit.
+
+   Only list networks that you control. The kernel reads the header from the
+   right and takes the first address that is not a trusted proxy, so a value that
+   the client wrote at the left is ignored. A connection from an address that is
+   not in the list never has its header read.
+4. **Give each instance a name.** `KERNEL_INSTANCE_ID` shows in
+   `/admin/info` (`instance_id`, `hostname`), in the `instance` label of
+   `kernel_build_info`, and so in your dashboards. The default is the host name,
+   which is right for a pod or a virtual machine. Use 1 to 64 letters, digits and
+   `. _ : -`.
+5. **Point the balancer at `/readyz`.** It answers 503 while the kernel starts,
+   while it drains, when a dependency fails (the database or the cache) and when
+   the features process is gone or has not joined: see
+   [Metrics](/operate/metrics/) for what each field says. `/healthz` is for the
+   orchestrator that restarts a process; it checks nothing else.
+6. **Give the same config to every instance.** `kernel_build_info` has a
+   `config_hash`: if two instances show a different one, they run different
+   settings.
+
+## What is shared and what is not
+
+Everything below is true for a kernel with the settings of the checklist.
+
+| | Shared by all instances? | Notes |
+| --- | --- | --- |
+| Data of the features | Yes | In the database |
+| Events | Yes | Each event is handled by one instance. With a broker, by one in its group; without one, by whichever instance takes the outbox row first |
+| Exclusive runners (`Exclusive: true`) | Yes | Run on one instance at a time (a lock in Postgres, Redis or Valkey) |
+| Rate limits | Yes, with `KERNEL_RATE_LIMIT_SCOPE=shared` | |
+| Feature flags | Yes, in the database | |
+| Turning an operation off in the admin API | **No** | It changes the instance that you called. See below |
+| Circuit breakers, calls and failures lists, the audit ring (the last 1,000 events), the time series | **No** | Each instance has its own. Read them from every instance, or use the logs and `/metrics` |
+| Admin changes at run time (revoke a token, change the log level, reload the policy) | **No** | They apply to the instance that you called. Call every instance |
+| Config, tokens file | **No** | Read when the instance starts. Deploy the same files to all |
+
+### Changes to the admin API reach one instance
+
+A request that goes through the balancer reaches any one instance. To change
+all of them, call the admin address of each instance directly, not through the
+balancer. Put the admin API on its own address (`KERNEL_ADMIN_ADDR`, as production
+mode requires) and list the instances of your service in the tool that you use
+to change them. 
+
+## One kernel and many features processes
+
+A feature name belongs to one process. If a second features process says hello
+with a name that is already served, the kernel replaces the first: that is how a
+redeploy works, so a pool of copies of one feature behind one kernel is
+**not supported**. It cannot work by accident either: the socket between the
+kernel and a features process is a Unix socket on one machine.
+
+If you need more capacity for one feature, run another kernel next to another
+features process, and put the balancer in front of the kernels.
+
+## Embedded behind a balancer
+
+When your program contains the kernel (`kernel.New(...)` in your own
+`main`), the same rules apply, and you set them in code:
+
+```go
+nets, err := kernel.ParseTrustedProxies(os.Getenv("TRUSTED_PROXIES")) // "10.0.0.0/8,192.168.1.5"
+if err != nil {
+	log.Fatal(err)
+}
+k := kernel.New(
+	kernel.WithInstanceID(os.Getenv("HOSTNAME")),
+	kernel.WithTrustedProxies(nets...),
+	kernel.WithStorage(store),                          // a database all instances share
+	kernel.WithBus(outbox),                             // the outbox of that database
+	kernel.WithLocker(postgres.NewLocker(pool)),        // exclusive runners
+	kernel.WithRateLimits(kernel.RateLimits{Default: kernel.RateRule{PerSecond: 100, Burst: 200}}),
+	kernel.WithRateBackend(redis.NewRateLimiter(rdb)),  // one limit for all instances
+)
+```
+
+Drain before you stop. On `SIGTERM` call `k.Drain()` so that `/readyz`
+answers 503, wait a few seconds for the balancer to notice, and then shut the
+HTTP server down; the kernel binary does this with `KERNEL_DRAIN_DELAY` (default
+5 seconds). Your program must do the same, or the balancer sends requests to a
+process that has stopped listening.
+
+## How this was tested
+
+The checklist is tested with two kernels on one Postgres and one Redis
+(`TestTwoKernelsOnOnePostgresAndRedis` in `cmd/kernel`, part of the integration
+job in CI). Without the shared rate backend, the test sees 20 requests pass a burst
+of 10; with it, 10. It also checks that an exclusive runner starts once, and that
+50 events published from both kernels are each handled once.

@@ -10,7 +10,7 @@ This runbook turns on the protections that are off by default. Start from
 Set `KERNEL_ENV=production` once the settings below are in place. The kernel
 then refuses to start if any of these is missing: TLS, a separate admin
 address, no `KERNEL_ADMIN_TOKEN`, a secret on the socket (when a socket is
-used), and no `KERNEL_MARIADB_SQL=shared`. It lists every problem at once.
+used), no `KERNEL_MARIADB_SQL=shared`, and a storage (`DATABASE_URL`, `MARIADB_DSN`, `SQLITE_DIR` or `MONGODB_URI`; set `KERNEL_STORAGE=memory` to run on memory on purpose). It lists every problem at once.
 Without the setting nothing changes. Any value other than `production` or
 `development` is refused, so a typo such as `prod` cannot switch the checks off.
 
@@ -25,7 +25,7 @@ Every setting here was checked against a scratch kernel with a test CA: see
 | 2 | `KERNEL_TLS_CERT`, `KERNEL_TLS_KEY`, `KERNEL_TLS_CLIENT_CA` | Without TLS, tokens cross the network in clear text. A client CA makes the admin port refuse any connection without a certificate that the CA signed. The client CA needs `KERNEL_ADMIN_ADDR`. |
 | 3 | `KERNEL_ADMIN_TOKENS_FILE`, and no `KERNEL_ADMIN_TOKEN` | `KERNEL_ADMIN_TOKEN` is one token with every scope and no expiry. It is deprecated: the kernel logs a warning when it is set, and refuses a value shorter than 16 characters, as it does for the tokens in the file. The file holds one token per person or tool, each with scopes and an expiry. |
 | 4 | `KERNEL_SOCKET_TOKEN_FILE`, `KERNEL_SOCKET_UIDS`, and a socket in a 0700 directory | With no secret, any process of an allowed user may say hello. A hello for a feature that another process owns is refused, except after the kernel has started when the new process reports the same features socket as the owner (a redeploy) or the owner cannot be reached. The secret is what stops a stranger from using that. The kernel makes the socket file with mode 0600 from the start. |
-| 5 | `KERNEL_RATE_LIMIT`, `KERNEL_RATE_LIMIT_OPS`, `KERNEL_MAX_IN_FLIGHT`, and `KERNEL_RATE_LIMIT_SCOPE=shared` with several instances | All three are off by default. Shared scope needs `REDIS_URL` or `VALKEY_URL`. |
+| 5 | `KERNEL_RATE_LIMIT`, `KERNEL_RATE_LIMIT_OPS`, `KERNEL_MAX_IN_FLIGHT`, and `KERNEL_RATE_LIMIT_SCOPE=shared` with several instances | All three are off by default. Shared scope needs `REDIS_URL` or `VALKEY_URL`. Production mode logs a warning when the rate limit is counted for one process only. With a load balancer see [Run more than one instance](/operate/instances/), which also covers `KERNEL_TRUSTED_PROXIES`. |
 | 6 | `KERNEL_AUDIT_LOG`, and `KERNEL_MARIADB_SQL` not `shared` | The audit file records every failed admin sign-in and every admin change. `shared` lets features read each other's tables. |
 
 ## Formats
