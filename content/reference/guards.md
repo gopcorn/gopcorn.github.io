@@ -23,25 +23,33 @@ A guard checks the request itself: a signature, a key or the address of the send
    kernelctl new feature payments
    ```
 
-2. Replace the contents of `features/payments/payments.go` with this code:
+2. Make the feature in files, as in chapter 3: `payments.go` for the feature, `model.go` for the types and `topup.go` for the operation. Replace the contents of `features/payments/payments.go`:
 
    ```go
    // Package payments receives top-ups from a payment provider. The provider
    // signs each request. The feature adds the money to the wallet of the user.
    package payments
 
-   import (
-   	"context"
-   	"errors"
-
-   	"github.com/gopcorn/kernel/sdk"
-   )
+   import "github.com/gopcorn/kernel/sdk"
 
    // Feature is what the kernel loads.
    type Feature struct{}
 
    func (Feature) Name() string    { return "payments" }
    func (Feature) Version() string { return "0.1.0" }
+
+   func (Feature) Init(h sdk.Host) error {
+   	h.Handle(topupOp(h))
+   	return nil
+   }
+   ```
+
+3. Make `features/payments/model.go`:
+
+   ```go
+   package payments
+
+   import "errors"
 
    // topup is what the payment provider sends.
    type topup struct {
@@ -57,13 +65,27 @@ A guard checks the request itself: a signature, a key or the address of the send
    	return nil
    }
 
+   // creditReq has the same JSON as the request of wallet.credit.
    type creditReq struct {
    	User   string `json:"user"`
    	Amount int64  `json:"amount"`
    }
+   ```
 
-   func (Feature) Init(h sdk.Host) error {
-   	h.Handle(sdk.Op{
+4. Make `features/payments/topup.go`:
+
+   ```go
+   package payments
+
+   import (
+   	"context"
+   	"errors"
+
+   	"github.com/gopcorn/kernel/sdk"
+   )
+
+   func topupOp(h sdk.Host) sdk.Op {
+   	return sdk.Op{
    		Name:   "topup",
    		Access: sdk.Public, // the provider does not sign in...
    		Guards: []sdk.Guard{ // ...but it signs each request
@@ -88,8 +110,7 @@ A guard checks the request itself: a signature, a key or the address of the send
    			}
    			return struct{}{}, h.Store().Put(ctx, "ref:"+in.Ref, []byte(in.User))
    		}),
-   	})
-   	return nil
+   	}
    }
    ```
 

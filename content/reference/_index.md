@@ -10,6 +10,8 @@ This reference is a tutorial. You make one project, a small shop, from the start
 
 The shop uses the **default layout**: your features run in their own program, next to the ready-made `kernel`. You do not write a `main` for the kernel. You set the kernel with environment variables. If you must put the kernel in your own program, chapter 15 shows how. The [options page](/options/) compares the two ways.
 
+A feature starts in one file. From chapter 3, the features of the shop are split into files: one file for the feature, one for the code that its operations share, and one for each operation. A feature with many operations and much logic stays easy to read and to change.
+
 When the kernel has more than one option for a task, the steps use one option. For example, the shop keeps its data in Postgres. The section **All options** at the end of each chapter tells about the other options, for example MariaDB, SQLite and MongoDB.
 
 ## What you make
