@@ -108,6 +108,7 @@ Chapter 12 lists every flag and environment variable of the `kernel` binary. The
 | `KAFKA_BROKERS`, `RABBITMQ_URL`, `NATS_URL`, `STREAMS_URL` | 8 |
 | `PAYMENTS_WEBHOOK_SECRET` (any secret that a guard names) | 9 |
 | `KERNEL_POLICY_FILE`, `KERNEL_AUDIT_LOG` | 10 |
+| `KERNEL_ALERTS_FILE`, `KERNEL_ALERT_WEBHOOK` | [Admin API](/operate/admin-api/) |
 | `KERNEL_RATE_LIMIT`, `KERNEL_RATE_LIMIT_OPS`, `KERNEL_TIMEOUT`, `KERNEL_MAX_IN_FLIGHT`, `OTEL_EXPORTER_OTLP_ENDPOINT` | 11 |
 
 ## Kernel options (embedded kernel)

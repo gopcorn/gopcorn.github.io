@@ -15,6 +15,7 @@ Each call has a header `Authorization: Bearer <token>`. A token has **scopes**. 
 | `GET /admin/features` | `read` | The features and whether each is on |
 | `PUT /admin/features/{name}` | `flags:write` or `flags:write:<name>` | Switch a feature on or off, or set a percentage rollout |
 | `PUT /admin/features/{name}/tenants/{tenant}` | `flags:write` | Switch a feature for one tenant |
+| `PUT /admin/operations/{feature}/{op}` | `flags:write` or `flags:write:<feature>` | Switch one operation off or on. While it is off, a call gets 503 `operation_off`. The catalog shows the state in the field `enabled` |
 | `GET /admin/catalog` | `read` | Every feature and operation: access level, scopes, guards, fields, key spaces, and the config of a feature in the embedded kernel (secrets as `***`) |
 | `GET /admin/policy` | `read` | The policy file that is in force |
 | `POST /admin/policy/reload` | `policy:write` | Read the policy file again |
@@ -37,6 +38,10 @@ Each call has a header `Authorization: Bearer <token>`. A token has **scopes**. 
 | `PUT /admin/limits` | `limits:write` | Change the rate limits while the kernel runs |
 | `GET /admin/log-level` | `read` | The log level |
 | `PUT /admin/log-level` | `log:write` | Change the log level while the kernel runs |
+| `GET /admin/timeseries` | `metrics` | The numbers of the last 15 minutes, 1 hour, 6 hours or 24 hours (`?range=1h`, and `&feature=orders`). The kernel keeps them in memory |
+| `GET /admin/calls` | `read` | Calls from one feature to an operation of another feature, with counts, errors and mean time |
+| `GET /admin/failures` | `read` | The last 200 calls that ended with status 500 or more: time, status, error code, time taken, caller. No body and no error text (`?feature=&op=&limit=`) |
+| `GET /admin/alerts` | `read` | The alert rules and the state of each |
 | `GET /admin/metrics` | `metrics` | The metrics as JSON |
 | `GET /metrics` | `metrics` | The metrics for Prometheus (the path can change: `metrics.path`) |
 | `GET /admin/ui` | a token, in the page | The dashboard |
@@ -49,4 +54,37 @@ Other routes of the kernel:
 | `GET /healthz` | Anybody | The process is alive (also on the admin address) |
 | `GET /readyz` | Anybody | The kernel is ready: storage, cache, broker, runners and workflows are fine |
 
-`kernelctl` has a command for some of these routes: `kernelctl features`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNEL_ADMIN_TOKEN` from the environment. Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
+`kernelctl` has a command for some of these routes: `kernelctl features`, `op`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNEL_ADMIN_TOKEN` from the environment. Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
+
+## Switch one operation
+
+A feature switch turns off all operations of the feature. To turn off one operation, use the operation switch (kernel 1.5.0 and later):
+
+```sh
+kernelctl op off orders.place      # orders.place answers 503 operation_off
+kernelctl op on orders.place
+kernelctl ops orders               # an off operation shows "(off)"
+```
+
+The other operations of the feature stay on. The kernel saves the switch in the flag store, so it stays after a restart. With the memory flag store it is lost at restart. Each instance reads the flag store at start only, so with more than one instance a change reaches the others after they restart.
+
+## Alerts
+
+Set `KERNEL_ALERTS_FILE` to a JSON file with a list of rules. Set `KERNEL_ALERT_WEBHOOK` to an `http` or `https` URL to get one `POST` with a JSON body each time a rule starts to fire and each time it resolves. The kernel does not follow redirects and tries once, for 5 seconds.
+
+```json
+[
+  {"name": "orders-errors", "metric": "error_rate", "feature": "orders", "above": 5, "for_seconds": 60},
+  {"name": "slow", "metric": "p95_seconds", "above": 1},
+  {"name": "breaker", "metric": "circuit_open", "above": 0}
+]
+```
+
+| Metric | The value |
+| --- | --- |
+| `error_rate` | The percent of calls that ended with status 500 or more. A window with no calls does not count |
+| `p95_seconds` | The upper bound of the latency slot that holds the 95th percentile |
+| `server_errors` | Calls with status 500 or more, each second |
+| `circuit_open` | The number of features with an open circuit (no `feature` field) |
+
+A rule fires when the value stays above `above` for `for_seconds` (default 60, least 10). The kernel checks every 10 seconds. A change goes in the log and in the audit log (`alert.firing`, `alert.resolved`), and the dashboard shows a firing rule in "Needs attention". A bad file stops the kernel at start. Each instance checks its own numbers.
