@@ -5,7 +5,7 @@ type: docs
 ---
 
 
-Each guide uses the result of the guide before it. Each guide ends with something that you can run. To keep the code short, each feature in the guides is in one file. A real feature that has more than a few operations needs more files: the [reference](/reference/store/) shows how. The numbered sections after the guides are the reference.
+Each guide uses the result of the guide before it. Each guide ends with something that you can run. Each feature is split into files: one for the feature, one for the code that its operations share, and one for each operation. [Guide 1](/guides/one-feature/) explains the layout. The numbered sections after the guides are the reference.
 
 | Guide | You make | You learn |
 | --- | --- | --- |

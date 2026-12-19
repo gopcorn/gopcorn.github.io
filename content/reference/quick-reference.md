@@ -68,7 +68,7 @@ Optional methods of a feature: `Version() string` (shown in `kernelctl features`
 | `contracts.go` | Optional. The types of the requests and answers of other features that this feature calls. |
 | `<feature>_test.go` | The tests of the feature. |
 
-Keep a feature with one or two small operations in one file. Split it when a file is hard to read or when two operations repeat the same code. All the files are in one package, so no import changes when you move code.
+A feature with one or two small operations can stay in one file, as in chapter 2. Splitting from the start, as the guides do, costs little. Split it at the latest when a file is hard to read or when two operations repeat the same code. All the files are in one package, so no import changes when you move code.
 
 ## HTTP
 
