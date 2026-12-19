@@ -208,18 +208,6 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    	Reviews []review `json:"reviews"`
    }
 
-   // withSQL runs fn in a transaction that can run SQL. A storage without SQL,
-   // for example MongoDB, gets 501.
-   func withSQL(ctx context.Context, h sdk.Host, fn func(db sdk.SQL) error) error {
-   	return h.Store().InTx(ctx, func(tx sdk.Tx) error {
-   		db, ok := tx.(sdk.SQL)
-   		if !ok {
-   			return sdk.Err(501, "no_sql", "this storage has no SQL")
-   		}
-   		return fn(db)
-   	})
-   }
-
    func (Feature) Init(h sdk.Host) error {
    	sub, err := fs.Sub(migrations, "migrations")
    	if err != nil {
@@ -233,7 +221,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    		Access:  sdk.User,
    		Request: addReq{},
    		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in addReq) (struct{}, error) {
-   			return struct{}{}, withSQL(ctx, h, func(db sdk.SQL) error {
+   			return struct{}{}, sdk.InSQL(ctx, h.Store(), func(db sdk.SQL) error {
    				_, err := db.Exec(ctx, `INSERT INTO reviews (product_id, author, stars, comment) VALUES ($1, $2, $3, $4)
    					 ON CONFLICT (product_id, author) DO UPDATE SET stars = EXCLUDED.stars, comment = EXCLUDED.comment`,
    					in.Product, r.Caller.Subject, in.Stars, in.Comment)
@@ -250,7 +238,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    		Response: listResp{},
    		Handle: sdk.JSON(func(ctx context.Context, r sdk.Request, in productReq) (listResp, error) {
    			out := listResp{Reviews: []review{}}
-   			err := withSQL(ctx, h, func(db sdk.SQL) error {
+   			err := sdk.InSQL(ctx, h.Store(), func(db sdk.SQL) error {
    				err := db.QueryRow(ctx,
    					`SELECT count(*), coalesce(avg(stars), 0)::float8 FROM reviews WHERE product_id = $1`,
    					in.Product).Scan(&out.Count, &out.Average)
@@ -324,9 +312,9 @@ Rules for migrations:
 
 Rules for SQL in a handler:
 
-- Get SQL from the transaction: `tx.(sdk.SQL)` inside `h.Store().InTx`. It has `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`.
+- Run SQL with `sdk.InSQL(ctx, h.Store(), func(db sdk.SQL) error {...})`. It opens a transaction and gives `fn` an `sdk.SQL` with `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`. Before sdk v1.4.0 you wrote this helper yourself: `tx.(sdk.SQL)` inside `h.Store().InTx`, with 501 `no_sql` when the assertion fails.
 - Validate the input before you write it. A constraint of the table also refuses bad values, but the caller then gets 500 `internal`.
-- A storage without SQL (MongoDB) does not give `sdk.SQL`, and the kernel refuses migrations at startup.
+- A storage without SQL does not give `sdk.SQL`: `sdk.InSQL` answers 501 `no_sql`. A feature with migrations stops the kernel at startup, with a message that names the feature, when the storage is MongoDB or in memory (kernel v1.4.0 or later; the in-memory storage accepted migrations before).
 - The statements run on the kernel, on the connection of the transaction. If `InTx` returns an error, the kernel rolls back the SQL together with the key-value changes.
 - A `Query` sends all rows to the features process in one message. It sends 10,000 rows or fewer. Use `LIMIT` and read a larger result in pages.
 - A query that finds no row with `QueryRow(...).Scan` gives an error for which `errors.Is(err, sdk.ErrNotFound)` is true. This is also true for the original error of the database (`pgx.ErrNoRows` or `sql.ErrNoRows`), in the kernel process and in a features process.
