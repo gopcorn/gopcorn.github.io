@@ -31,10 +31,10 @@ func (f *Feature) Init(h sdk.Host) error {
 Rules:
 
 - Use `yaml` tags. A key that the struct does not have stops the start of the program. A typo cannot turn a setting off without a message.
-- A struct can have a `Validate() error` method. The kernel calls it after the values are read.
+- A struct can have a `Validate() error` method. The kernel calls it after it reads the values.
 - A secret has the type `sdk.SecretString`. In the file, you do not write the secret. You write `api_key_env: NAME` or `api_key_file: /path`. A literal secret in the file stops the start.
 
-The features process reads `cmd/features/features.yaml`. The file is compiled into the program. A file that `FEATURES_CONFIG` names, and environment variables like `FEATURE_DIGEST__INTERVAL=5s`, come on top of it:
+The features process reads `cmd/features/features.yaml`. The program has this file inside it. Two more sources come on top of it: a file that `FEATURES_CONFIG` names, and environment variables like `FEATURE_DIGEST__INTERVAL=5s`:
 
 ```yaml
 features:
@@ -54,7 +54,7 @@ The ready-made kernel also reads a YAML file. These are the layers. Each layer w
 
 | # | Layer |
 | --- | --- |
-| 1 | The file that is compiled into the program |
+| 1 | The file inside the program |
 | 2 | The file that `-config` or `KERNEL_CONFIG` names |
 | 3 | Environment variables |
 | 4 | Flags |

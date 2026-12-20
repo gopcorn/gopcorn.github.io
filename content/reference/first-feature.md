@@ -116,7 +116,7 @@ Each `sdk.Op` is one operation:
 `sdk.JSON` changes a typed function into a handler. It does these steps:
 
 1. It decodes the request body into the request type. A body that is not JSON gets 400 `bad_request`. An empty body gives the zero value.
-2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. Thus return a plain error, for example `errors.New("id is required")`.
+2. If the request type has a `Validate() error` method, it calls it. An error from `Validate` becomes the answer 422 `invalid_request`, with the text of the error as the message. So return a plain error, for example `errors.New("id is required")`.
 3. It calls your function.
 4. It encodes your answer as JSON with status 200. If your function returns an error from `sdk.Err(status, code, message)`, the caller gets that status and the JSON `{"error":{"code":...,"message":...}}`. Another error gives 500 `internal`. The kernel logs the details, but the caller does not see them.
 
@@ -244,8 +244,8 @@ If a handler returns status `0`, the kernel sends `200`. `sdk.Fail(status, code,
 | `Caller` | Who calls. Chapter 4 uses it. |
 | `Headers` | Only the headers that the operation lists in `Op.Headers`. Chapter 9 uses it. |
 
-**The context.** Each handler gets a `context.Context`. The kernel cancels it when the timeout ends (10 seconds by default; set `KERNEL_TIMEOUT` to change it). Give the context to each call that can wait, for example a database call or an HTTP call. Go cannot stop a function from outside.
+**The context.** Each handler gets a `context.Context`. The kernel cancels it when the timeout ends (the default is 10 seconds). To change it, set `KERNEL_TIMEOUT`. Give the context to each call that can wait, for example a database call or an HTTP call. Go cannot stop a function from outside.
 
 **The logger.** `h.Log()` gives a `*slog.Logger` for the feature. Each line has the name of the feature and the request ID. Use the `...Context` methods, for example `h.Log().InfoContext(ctx, "added", "id", id)`.
 
-**Where the features are listed.** `cmd/features/main.go` lists the features in the call to `client.Run`. `kernelctl new feature` adds each new feature to that list. If you write the line yourself, add the import and one line, for example `catalog.Feature{},`. The features process loads the features in the order of the list. In an embedded kernel (chapter 15), you use `k.Use(feature)` in place of the list.
+**The list of features.** `cmd/features/main.go` has the list in the call to `client.Run`. `kernelctl new feature` adds each new feature to that list. If you write the line yourself, add the import and one line, for example `catalog.Feature{},`. The features process loads the features in the order of the list. In an embedded kernel (chapter 15), you use `k.Use(feature)` in place of the list.

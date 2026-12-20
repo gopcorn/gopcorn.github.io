@@ -54,7 +54,7 @@ The kernel and the features process talk over two Unix sockets. The kernel makes
 mkdir -p /tmp/shop
 ```
 
-> **NOTE:** A socket path can have approximately 100 characters at most. Use a short directory. In production, use a directory that only the user of the programs can write to, for example `/run/shop`.
+> **NOTE:** A socket path can have at most about 100 characters. Use a short directory. In production, use a directory that only the user of the programs can write to, for example `/run/shop`.
 
 ## Step 4: Start the kernel
 

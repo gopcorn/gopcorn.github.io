@@ -74,7 +74,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
 
    The command builds `cmd/features`, starts the kernel, and starts your features process. It stops both when you press Ctrl+C. In development, the admin token is `change-me-please-0123`. The admin token protects the admin API.
 
-   Result: the log of the kernel shows `listening`. The log of your features shows `feature joined the kernel`. It also shows that no sign-in is configured. That is correct for now: all callers are anonymous.
+   Result: the log of the kernel shows `listening`. The log of your features shows `feature joined the kernel`. It also shows that you did not set up a sign-in. That is correct for now: all callers are anonymous.
 
 2. In a second terminal, call the example operation:
 
@@ -127,8 +127,10 @@ kernelctl new project github.com/gopcorn/examples/shop ~/src/shop --kernel-path 
 
 **Another kernel binary.** `kernelctl dev` uses the first `kernel` on your `PATH`. To use another file, run `kernelctl dev --kernel ./kernel`.
 
-**Changes while it runs.** `kernelctl dev` watches your `.go` and `.yaml` files and `go.mod`. After a change, it builds `cmd/features` again and restarts only the features process. The running kernel loads the new version, so new operations and new features appear without a restart of the kernel. If the build fails, the old version keeps running. To turn this off, use `kernelctl dev --no-watch`. A change to `kernel.env` needs a restart of `kernelctl dev`.
+**Changes while it runs.** `kernelctl dev` watches your `.go` and `.yaml` files and `go.mod`. After a change, it builds `cmd/features` again and restarts only the features process. New operations and new features appear without a restart of the kernel. If the build fails, the old version keeps running.
+
+To turn the watch off, use `kernelctl dev --no-watch`. A change to `kernel.env` needs a restart of `kernelctl dev`.
 
 **Without kernelctl dev.** `kernelctl dev` only starts the two programs with the correct sockets. Chapter 12 shows how to start them yourself, as you do in production.
 
-**The kernel in your own program.** If you must change how the kernel is built, use `kernelctl new project --embedded`. Chapter 15 tells when and how.
+**The kernel in your own program.** To change the build of the kernel, use `kernelctl new project --embedded`. Chapter 15 tells when and how.

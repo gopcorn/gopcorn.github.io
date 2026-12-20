@@ -27,7 +27,7 @@ The features do not change. A feature imports only the `sdk`, so the same featur
 | | Default layout | Embedded kernel |
 | --- | --- | --- |
 | The program | `cmd/features`, with `client.Run` | `cmd/server`, with `kernel.New` |
-| Features are listed in | The call to `client.Run` | `k.Use(feature)` calls |
+| The list of features is in | The call to `client.Run` | `k.Use(feature)` calls |
 | Settings | Environment variables of the `kernel` binary | Go options, for example `kernel.WithStorage` |
 | Modules that you import | `sdk` and `client` | `sdk`, `kernel` and, for storage, `adapters` |
 | The database password is in | The kernel only | Your program |
@@ -46,7 +46,7 @@ To move an existing project from the default layout to the embedded one, or the 
 
 ## Step 2: Set up the kernel in Go
 
-This is `cmd/server/main.go` for the shop at the end of chapter 11. It does what the settings of the ready-made kernel did: Postgres, Redis, Kafka with the outbox, the admin tokens file, the policy file, rate limits and tracing.
+This is `cmd/server/main.go` for the shop at the end of chapter 11. It does what the settings of the ready-made kernel did. It sets up Postgres, Redis, Kafka with the outbox, the admin tokens file, the policy file, rate limits and tracing.
 
 ```go
 // cmd/server/main.go
