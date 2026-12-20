@@ -11,7 +11,7 @@ POST /v1/orders/place -> kernel -> orders --catalog.get--> kernel -> catalog
                                          --wallet.debit--> kernel -> wallet
 ```
 
-`orders` does not import `catalog` or `wallet`. It calls them through the kernel, with JSON. Thus each feature can change, be switched off or move to another process without a change to the others.
+`orders` does not import `catalog` or `wallet`. It calls them through the kernel, with JSON. So each feature can change, be switched off or move to another process without a change to the others.
 
 ## Step 1: Make the two features
 
@@ -229,7 +229,7 @@ func debitOp(h sdk.Host) sdk.Op {
 
 ## Step 3: Write the orders feature
 
-`orders` has two operations and a few types that belong to other features. Thus it has `orders.go`, `model.go`, `contracts.go` and one file for each operation. The types of the other features have their own file, `contracts.go`, so you see in one place what `orders` expects from them.
+`orders` has two operations and a few types that belong to other features. So it has `orders.go`, `model.go`, `contracts.go` and one file for each operation. The types of the other features have their own file, `contracts.go`, so you see in one place what `orders` expects from them.
 
 Replace the contents of `features/orders/orders.go`:
 
@@ -582,7 +582,7 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
 
    Each method of `guarded` is one line that uses a `Gated` function of the sdk, for example `return sdk.Gated1(g.gate, g.get, api.Wallet.Balance, ctx, userID)`. Use `GatedErr` for a method that returns only an error. The number in the name is the number of arguments after `ctx` (0 to 3). A method that does not use one of them is not guarded, so you decide which methods check the switch.
 
-   `gate()` returns an error when the wallet is switched off. Thus a typed call respects the switch too. The features process asks the kernel whether the wallet is on, and keeps a positive answer for one second.
+   `gate()` returns an error when the wallet is off. So a typed call respects the switch too. The features process asks the kernel whether the wallet is on, and keeps a positive answer for one second.
 
 3. Another feature gets the service in `Init`:
 
@@ -591,9 +591,9 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
    err := wallet.Debit(ctx, r.Caller.Subject, 1200)
    ```
 
-- If no feature in the features process provides the service, the features process does not start. A feature in another process cannot provide it: use `CallJSON` for that.
+- If no feature in the features process gives the service, the features process does not start. A feature in another process cannot give it. Use `CallJSON` for that.
 - If two features require each other, the features process does not start.
-- Typed calls do not go through `Dispatch`. Thus there is no timeout, circuit breaker or trace for each call.
+- Typed calls do not go through `Dispatch`. So there is no timeout, circuit breaker or trace for each call.
 
 [Guide 2](/guides/two-features/) shows a full example.
 
@@ -603,7 +603,7 @@ Staff need the scope `wallet:credit`. In `api-keys.yaml`, change the scopes of `
 
 ### What a called feature sees
 
-The called feature gets `r.Caller` with `Kind: sdk.FromFeature` and `Feature` set to the name of the calling feature. It does not get the subject, the tenant or the scopes of the first caller. Thus send the data that the called feature needs in the body, as `orders` sends the user to `wallet.debit`. A call from one feature to another never carries the headers of the HTTP request.
+The called feature gets `r.Caller` with `Kind: sdk.FromFeature` and `Feature` set to the name of the calling feature. It does not get the subject, the tenant or the scopes of the first caller. So send the data that the called feature needs in the body, as `orders` sends the user to `wallet.debit`. A call from one feature to another never carries the headers of the HTTP request.
 
 ### Calls to outside services
 

@@ -153,7 +153,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
    ALTER TABLE reviews ADD COLUMN comment text NOT NULL DEFAULT '';
    ```
 
-4. Make the feature in files, as in chapter 3: `reviews.go` for the feature, `model.go` for shared types, and one file for each operation. Replace the contents of `features/reviews/reviews.go` with this code:
+4. Make the feature in files, as in chapter 3. Use `reviews.go` for the feature, `model.go` for shared types, and one file for each operation. Replace the contents of `features/reviews/reviews.go` with this code:
 
    ```go
    // Package reviews keeps reviews in its own SQL table.
@@ -336,7 +336,7 @@ This example is a `reviews` feature. It has two migrations: the first makes the 
 Rules for migrations:
 
 - Name the files `NNNN_name.sql`, for example `0001_create_reviews.sql`. The kernel applies each file one time, in name order, and only forward. There are no "down" migrations.
-- The kernel records each file that it applied, with a checksum: in the table `kernel.migrations` on Postgres, and in `kernel_migrations` in the database of the feature on MariaDB. **Never change a file after the kernel applied it.** If you change it, the kernel does not start:
+- The kernel records each file that it applied, with a checksum. On Postgres, the record is in the table `kernel.migrations`. On MariaDB, it is in `kernel_migrations` in the database of the feature. **Never change a file after the kernel applied it.** If you change it, the kernel does not start:
 
   ```text
   feature reviews: prepare storage: migration reviews/0001_create_reviews.sql was changed after it was applied; add a new file instead
@@ -350,13 +350,15 @@ Rules for SQL in a handler:
 
 - Run SQL with `sdk.InSQL(ctx, h.Store(), func(db sdk.SQL) error {...})`. It opens a transaction and gives `fn` an `sdk.SQL` with `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`. Before sdk v1.4.0 you wrote this helper yourself: `tx.(sdk.SQL)` inside `h.Store().InTx`, with 501 `no_sql` when the assertion fails.
 - Validate the input before you write it. A constraint of the table also refuses bad values, but the caller then gets 500 `internal`.
-- A storage without SQL does not give `sdk.SQL`: `sdk.InSQL` answers 501 `no_sql`. A feature with migrations stops the kernel at startup, with a message that names the feature, when the storage is MongoDB or in memory (kernel v1.4.0 or later; the in-memory storage accepted migrations before).
+- A storage without SQL does not give `sdk.SQL`: `sdk.InSQL` answers 501 `no_sql`. If the storage is MongoDB or in memory, a feature with migrations stops the kernel at startup. The message names the feature. This is true for kernel v1.4.0 and later. Before v1.4.0, the in-memory storage accepted migrations.
 - The statements run on the kernel, on the connection of the transaction. If `InTx` returns an error, the kernel rolls back the SQL together with the key-value changes.
 - A `Query` sends all rows to the features process in one message. It sends 10,000 rows or fewer. Use `LIMIT` and read a larger result in pages.
 - A query that finds no row with `QueryRow(...).Scan` gives an error for which `errors.Is(err, sdk.ErrNotFound)` is true. This is also true for the original error of the database (`pgx.ErrNoRows` or `sql.ErrNoRows`), in the kernel process and in a features process.
 - A column of a type that the socket does not know, for example a Postgres `numeric`, comes back as text. Cast it in the query, for example `avg(stars)::float8`. Times come back in UTC.
 
-**The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses, so keep the files for one database in the feature. To use another database, change the settings of the kernel (`MARIADB_DSN` or `SQLITE_DIR` in place of `DATABASE_URL`). You do not change the features process.
+**The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses. Keep the files for one database in the feature.
+
+To use another database, change the settings of the kernel. Set `MARIADB_DSN` or `SQLITE_DIR` in place of `DATABASE_URL`. You do not change the features process.
 
 {{< tabs >}}
 {{< tab name="Postgres" >}}
@@ -458,7 +460,7 @@ SELECT author, stars, comment FROM reviews WHERE product_id = ? ORDER BY author;
 
 ### Other storage
 
-All storage adapters pass the same contract tests. Thus a feature works the same on each of them. Set one of these variables on the kernel. Set only one: the kernel refuses to start with two.
+All storage adapters pass the same contract tests. So a feature works the same on each of them. Set one of these variables on the kernel. Set only one. The kernel refuses to start with two.
 
 | Storage | Setting of the kernel | Notes |
 | --- | --- | --- |

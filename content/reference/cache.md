@@ -17,7 +17,7 @@ cache := h.Key("product")
 
 The handle has `Get(ctx, key)`, `Set(ctx, key, value)` and `Delete(ctx, key)`. `Get` returns the value, and `ok` is false when the key is not there.
 
-The kernel puts the name of the feature at the start of each key. Thus two features cannot see or change the cache keys of each other.
+The kernel puts the name of the feature at the start of each key. So two features cannot see or change the cache keys of each other.
 
 ## Step 1: Use the cache in the catalog
 
@@ -112,7 +112,7 @@ func getOp(h sdk.Host, cache sdk.KeyHandle) sdk.Op {
 Important points in this code:
 
 - The cache is only a copy. The store is the real data. If the cache fails, `get` reads the store.
-- A product never changes after `add`. Thus the cache can never show an old product. If your data changes, delete the cache key when you change the data.
+- A product never changes after `add`. So the cache can never show an old product. If your data changes, delete the cache key when you change the data.
 
 Run the tests. They use a cache in memory:
 
