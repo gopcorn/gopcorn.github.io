@@ -20,7 +20,7 @@ metrics:
 Environment: `KERNEL_METRICS` (on/off), `KERNEL_METRICS_PATH`,
 `KERNEL_METRICS_ADDR`, `KERNEL_METRICS_RUNTIME`, `KERNEL_METRICS_BUCKETS`.
 `metrics.address` uses the same TLS as the other listeners and the same token
-check; it only keeps the scraper away from the rest of the admin API.
+check. It only keeps the scraper away from the rest of the admin API.
 
 ## What is exposed
 
@@ -31,7 +31,7 @@ check; it only keeps the scraper away from the rest of the admin API.
 | `kernel_in_flight` | gauge | |
 | `kernel_feature_enabled` | gauge | feature |
 | `kernel_feature_processes` | gauge | |
-| `kernel_circuit_state` | gauge | feature (0 closed, 1 open, 2 half-open; only with the breaker on) |
+| `kernel_circuit_state` | gauge | feature (0 closed, 1 open, 2 half-open). It exists only with the breaker on. |
 | `kernel_rate_backend_failures_total` | counter | |
 | `kernel_build_info` | gauge | version, config_hash, go_version |
 | `kernel_db_pool_connections`, `_acquires_total`, `_empty_acquires_total`, `_acquire_wait_seconds_total` | | state |
@@ -48,22 +48,24 @@ numbers are read with one query, at most every 5 seconds.
 ## In your own program
 
 `kernel.WithMetrics(src...)` takes any value with
-`WritePrometheus(io.Writer)`. A name that is already exposed is skipped in a
-later source and logged once. `adapters/prometheus.New(...)` gives the runtime
-metrics and a registry for your own collectors; `postgres.NewMetrics`,
+`WritePrometheus(io.Writer)`. If a later source has a name that the kernel already exposes, the kernel skips it
+and logs it once. `adapters/prometheus.New(...)` gives the runtime
+metrics and a registry for your own collectors. `postgres.NewMetrics`,
 `mariadb.NewMetrics`, `redis.NewMetrics` and the event bus (`broker.Bus`) are
-sources too. `kernel.WithBuildInfo`, `WithLatencyBuckets`, `WithMetricsPath`,
+sources too.
+
+`kernel.WithBuildInfo`, `WithLatencyBuckets`, `WithMetricsPath`,
 `WithoutMetrics` and `Kernel.MetricsServer(addr)` match the settings above.
 
 ## Scrape, alert, chart
 
-`deploy/prometheus/` has a scrape config, alert rules (down, 5xx rate, p99,
-outbox backlog, dead letters, open circuit, exhausted pool) and a Grafana
-dashboard. `make dev-up PROFILES=prometheus` starts Prometheus on
-`127.0.0.1:9091` with them; put the token in
-`deploy/prometheus/kernel-metrics-token` first.
+`deploy/prometheus/` has a scrape config, alert rules and a Grafana
+dashboard. The alert rules are for: down, 5xx rate, p99,
+outbox backlog, dead letters, open circuit and exhausted pool. `make dev-up PROFILES=prometheus` starts Prometheus on
+`127.0.0.1:9091` with them. First, put the token in
+`deploy/prometheus/kernel-metrics-token`.
 
 ## Not done
 
-OpenMetrics output and exemplars (trace ids on histogram buckets) are not
-implemented; the format is Prometheus text 0.0.4.
+The kernel does not implement OpenMetrics output and exemplars (trace ids on histogram buckets).
+The format is Prometheus text 0.0.4.

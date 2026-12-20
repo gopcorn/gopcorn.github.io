@@ -38,17 +38,18 @@ features:                  # one section for each feature
     consumer_key_env: MPESA_KEY
 ```
 
-A section the kernel does not know stops startup, and so does an unknown key in
-a known section. A name in `settings:` is an environment variable name; the
-file is a layer under the environment, so a variable that is set wins. `NAME`
+A section that the kernel does not know stops startup. An unknown key in
+a known section also stops startup. A name in `settings:` is an environment variable name. The
+file is a layer under the environment, so a variable that you set wins. `NAME`
 and `NAME_FILE` count as one setting.
 
 ## No secrets in the file
 
-A file is compiled into a binary and copied around, so it never holds a secret.
-A key whose name ends in `secret`, `password`, `token`, `api_key`, `private_key`
-or `credential`, or a secret setting such as `DATABASE_URL`, is refused when
-given as a value. Name where the secret comes from: add `_env` (an environment
+The program has the file inside it, and people copy the program. So the file never holds a secret.
+The kernel refuses a secret that you give as a value. This applies to a key whose name ends in `secret`, `password`, `token`, `api_key`, `private_key`
+or `credential`. It also applies to a secret setting such as `DATABASE_URL`.
+
+Name where the secret comes from instead. Add `_env` (an environment
 variable) or `_file` (a file) to the key, or use the `NAME_FILE` setting.
 
 ## Config for a feature
@@ -72,10 +73,12 @@ func (f Feature) Init(h sdk.Host) error {
 ```
 
 A feature sees only `features.<its name>`. Unknown keys are errors. A missing
-section leaves your defaults alone. `sdk.SecretString` prints as `***`; read it
-with `.Value()`. One key can be set from the environment as
-`FEATURE_PAYMENTS__TIMEOUT=5s` (a double underscore for each level). Values are
-read at startup; change one by restarting.
+section leaves your defaults alone. `sdk.SecretString` prints as `***`. Read it
+with `.Value()`.
+
+You can set one key from the environment as
+`FEATURE_PAYMENTS__TIMEOUT=5s`. Use a double underscore for each level. The kernel reads values
+at startup. To change one, restart.
 
 In a features process, pass the same loader to `client.Config.FeatureConfig`.
 `kernelctl new project` writes `cmd/features/features.yaml` and the code for it.
@@ -91,10 +94,10 @@ kernelctl build --config prod.yaml -o bin/kernel
 ```
 
 `kernelctl build` uses `go build -overlay` to swap the embedded file for this
-one build, so no source is changed. It then runs the new binary with
+one build, so it changes no source. It then runs the new binary with
 `-check-config` and removes it if the config is not valid. `--seal` makes the
-file's values win over the environment and ignores `-config` and `FEATURE_*`;
-secrets and addresses still come from the environment.
+values of the file win over the environment. It ignores `-config` and `FEATURE_*`.
+Secrets and addresses still come from the environment.
 
 In the embedded layout (`kernelctl new project --embedded`) the program has
 `//go:embed kernel.yaml` and passes the result to `kernel.WithConfig`.
@@ -111,9 +114,9 @@ kernelctl build --config kernel.yaml --without mongodb,sqlite,kafka,rabbitmq,nat
 ```
 
 You can leave out `kafka`, `mongodb`, `nats`, `otel`, `rabbitmq`, `sqlite`,
-`streams` and `temporal` (they are Go build tags `without_<name>`; plain
-`go build -tags without_kafka ./cmd/kernel` works too). Postgres, MariaDB and
-Redis cannot be left out: the kernel's own storage, events and cache use them.
+`streams` and `temporal`. They are Go build tags `without_<name>`. The command
+`go build -tags without_kafka ./cmd/kernel` works too. You cannot leave out Postgres, MariaDB and
+Redis, because the storage, events and cache of the kernel use them.
 
 A setting for a battery that is not in the binary stops startup with a message
 that says so (`MONGODB_URI is set, but this kernel was built without mongodb`).

@@ -4,11 +4,11 @@ weight: 4
 type: docs
 ---
 
-A feature is not only HTTP handlers. Add a `Run(ctx) error` method and the
+A feature is not only HTTP handlers. Add a `Run(ctx) error` method. The
 kernel starts it in its own goroutine, restarts it after a failure and stops it
-when the program stops or the feature is switched off. Use it for a queue
-consumer the kernel does not know, a websocket reader, a poller, a Temporal
-worker, or a timer that calls another feature.
+when the program stops or the feature is off. Examples are a websocket reader, a poller, a Temporal
+worker and a timer that calls another feature. Another example is a queue
+consumer that the kernel does not know.
 
 ```go
 type Feature struct{ h sdk.Host }
@@ -43,8 +43,8 @@ func (f *Feature) Run(ctx context.Context) error {
   (30 s by default), then logs `a runner did not stop in time` and goes on. A
   runner that ignores `ctx` still runs after the kernel thinks it stopped.
 - Work can repeat. A restart, a second kernel instance or a crash in the middle
-  of a message means the same input can arrive twice: make the work safe to
-  repeat (`sdk.Once` helps).
+  of a message means that the same input can arrive twice. Make the work safe to
+  repeat. `sdk.Once` helps.
 - Every kernel instance runs its own copy. Work that must happen on one
   instance only needs a lock of your own.
 - The context has a deadline of none: it is not a request context. Do not keep
@@ -96,8 +96,8 @@ file for that feature.
 | Event | What happens |
 | --- | --- |
 | `Start` | every runner starts after all `Init` calls, before `/readyz` can say ready |
-| `Drain` (SIGTERM) | every context is cancelled at once; the kernel waits for `Run` to return after the servers have stopped |
-| feature switched off (flag) | the context is cancelled within a quarter of a second; the runner stays stopped |
+| `Drain` (SIGTERM) | The kernel cancels every context at once. It waits for `Run` to return after the servers have stopped. |
+| The feature is off (flag) | The kernel cancels the context within a quarter of a second. The runner stays stopped. |
 | feature switched on | `Run` starts again |
 | features process | the runners run in that process (`client.Run`), follow the switch in the kernel, and report their state to the kernel every 2 seconds |
 
@@ -122,8 +122,8 @@ func (f *Feature) Run(ctx context.Context) error {
 }
 ```
 
-`Every` waits for the function to finish before it counts the next interval,
-adds up to 10% random delay, and does not stop on an error.
+`Every` waits for the function to finish before it counts the next interval.
+It adds up to 10% random delay. It does not stop on an error.
 
 ## Testing
 
@@ -148,11 +148,13 @@ func (Feature) RunnerSpec() sdk.RunnerSpec { return sdk.RunnerSpec{Exclusive: tr
 ```
 
 Each instance then tries to take the lock `runner:<feature>/<name>`. The holder
-runs `Run`. The others show the state `standby` (in `/admin/runners`, in
-`kernel_runner_state`, in `kernelctl runners list`) and try again every
+runs `Run`. The others show the state `standby`. You see it in `/admin/runners`, in
+`kernel_runner_state` and in `kernelctl runners list`. They try again every
 `lock_retry`. When the holder stops, crashes or loses the lock, one of them takes
-over. If the holder loses the lock (its renewal failed, its connection broke),
-its `ctx` is cancelled at once and it goes back to standby; it does not count as
+over.
+
+Suppose the holder loses the lock, because its renewal failed or its connection broke.
+Then the kernel cancels its `ctx` at once and it goes back to standby. It does not count as
 a restart. Standby is not a problem for `/readyz`, also with `RequireReady`.
 
 Which lock is used:
@@ -161,7 +163,7 @@ Which lock is used:
 | --- | --- |
 | `DATABASE_URL` | A Postgres advisory lock. It lives as long as the connection that took it, so a crashed kernel frees it when Postgres sees the connection close. Each held lock uses one connection of the pool. |
 | `REDIS_URL` or `VALKEY_URL` (and no Postgres) | A key `kernel:lock:runner:...` with a random value, set with `NX` and an expiry of `lock_ttl`, renewed every `lock_ttl/3`. A crashed holder is replaced after `lock_ttl`. |
-| neither | A lock in the process. It keeps one runner per process and nothing more; the kernel logs a warning. |
+| neither | A lock in the process. It keeps one runner per process and nothing more. The kernel logs a warning. |
 
 ```yaml
 runners:
@@ -170,13 +172,15 @@ runners:
 ```
 
 A features process needs no lock of its own. The kernel takes the lock for it with
-its own locker (the table above) and the process keeps it alive over the socket. If
+its own locker (the table above), and the process keeps it alive over the socket. If
 the process stops or dies, the kernel frees the lock after `lock_ttl` and another
-instance takes over. A process can lock only runners of its own features. To use a
+instance takes over. A process can lock only runners of its own features.
+
+To use a
 lock of your own instead, set `client.Config.Locker` (`postgres.NewLocker(pool)` or
-`redis.NewLocker(rdb)`). A kernel older than 1.3 has no lock calls; then
-`client.Config.Locker` is needed, and without it the runner fails at start.
-Several instances of the same features process are several candidates; the lock decides.
+`redis.NewLocker(rdb)`). A kernel older than 1.3 has no lock calls. For such a kernel,
+`client.Config.Locker` is necessary. Without it, the runner fails at start.
+Several instances of the same features process are several candidates. The lock decides.
 
 A lock is a lease, not a fence. After a network failure the old holder can
 still run for up to `lock_ttl` while a new one has started. Make the work safe to
@@ -184,5 +188,5 @@ repeat. `sdk.Locker` is public if you want a lock of your own.
 
 ## Not done
 
-A schedule that runs once for the cluster (cron) is not built; use an exclusive
+A schedule that runs once for the cluster (cron) does not exist yet. Use an exclusive
 runner with `sdk.Every`, or a Temporal schedule.

@@ -37,7 +37,7 @@ Last checked against the code on `dev`, 2026-12-18.
 | MariaDB / MySQL | ✅ | `adapters/mariadb` | `MARIADB_DSN` | Per-feature users, flags. Outbox is opt-in (`KERNEL_MARIADB_OUTBOX=on`). |
 | SQLite | ✅ | `adapters/sqlite` | `SQLITE_DIR` | One file per feature. No outbox. For development and small installs. |
 | MongoDB | ✅ | `adapters/mongodb` | `MONGODB_URI` | Document store. No outbox. |
-| CockroachDB / YugabyteDB | ⬜ | | | Postgres wire protocol; probably works with `postgres` plus a conformance run. |
+| CockroachDB / YugabyteDB | ⬜ | | | Postgres wire protocol. It probably works with `postgres` plus a conformance run. |
 | Microsoft SQL Server | ⬜ | | | |
 | DynamoDB | ⬜ | | | |
 
@@ -46,16 +46,16 @@ Last checked against the code on `dev`, 2026-12-18.
 | Battery | Status | Where | Setting | Notes |
 | --- | --- | --- | --- | --- |
 | Redis | ✅ | `adapters/redis` | `REDIS_URL` | `sdk.Cache`, shared rate limits, callback replay. |
-| Valkey | ✅ | `adapters/redis` | `VALKEY_URL` | Same adapter; the dev stack uses it. |
-| In-memory | ✅ | `sdk/memory` | (default) | Per process; lost on restart. |
+| Valkey | ✅ | `adapters/redis` | `VALKEY_URL` | Same adapter. The dev stack uses it. |
+| In-memory | ✅ | `sdk/memory` | (default) | Per process. A restart loses the data. |
 | Memcached | ⬜ | | | |
-| DragonflyDB / KeyDB | ⬜ | | | Redis protocol; likely works, not tested. |
+| DragonflyDB / KeyDB | ⬜ | | | Redis protocol. It likely works, but we did not test it. |
 
 ## Events and messaging
 
 | Battery | Status | Where | Setting | Notes |
 | --- | --- | --- | --- | --- |
-| Transactional outbox | ✅ | `adapters/postgres`, `adapters/mariadb` | (with the storage) | At-least-once delivery; `KERNEL_EVENTS` picks durable or at-most-once. |
+| Transactional outbox | ✅ | `adapters/postgres`, `adapters/mariadb` | (with the storage) | At-least-once delivery. `KERNEL_EVENTS` picks durable or at-most-once. |
 | Apache Kafka / Redpanda | ✅ | `adapters/kafka` | `KAFKA_BROKERS` | Retry, then `<topic>.dlq`. |
 | RabbitMQ | ✅ | `adapters/rabbitmq` | `RABBITMQ_URL` | |
 | NATS | ✅ | `adapters/nats` | `NATS_URL` | |
@@ -68,9 +68,9 @@ Last checked against the code on `dev`, 2026-12-18.
 
 | Battery | Status | Where | Setting | Notes |
 | --- | --- | --- | --- | --- |
-| Temporal | ✅ | `adapters/temporal` | `temporal:` section, `TEMPORAL_*` | Kernel-owned worker (a Runner). Workflows start from events or operations; each step is a kernel operation through `Dispatch`. Start, signal, describe, list, terminate; TLS and API key file. Not done: queries, child workflows, schedules, versioning. See [Workflows](/operate/workflows/). |
+| Temporal | ✅ | `adapters/temporal` | `temporal:` section, `TEMPORAL_*` | Kernel-owned worker (a runner). Workflows start from events or operations, and each step is a kernel operation through `Dispatch`. Supported: start, signal, describe, list and `terminate`, with TLS and an API key file. Not done: queries, child workflows, schedules, versioning. See [Workflows](/operate/workflows/). |
 | Runners (consumers, pollers, workers) | ✅ | `sdk`, `sdk/runner`, `kernel/runners.go` | `runners:` section | A feature's `Run(ctx)` is supervised: restart policy and backoff, stop on drain and when the feature is off, state in `/admin/runners` and `/readyz`. Also in a features process. `Exclusive` runners run on one instance at a time through a Postgres, Redis/Valkey or in-process lock. See [Runners](/operate/runners/). |
-| Cron / scheduled operations | ⬜ | | | `sdk.Every` runs a function on an interval in each kernel instance; `sdk.Every` in an exclusive runner runs once across instances. A Temporal schedule is not built. |
+| Cron / scheduled operations | ⬜ | | | `sdk.Every` runs a function on an interval in each kernel instance. `sdk.Every` in an exclusive runner runs once across instances. A Temporal schedule does not exist yet. |
 
 ## Observability
 
@@ -81,7 +81,7 @@ Last checked against the code on `dev`, 2026-12-18.
 | OpenTelemetry traces | ✅ | `adapters/otel` | `OTEL_EXPORTER_OTLP_ENDPOINT` | W3C trace context passes to a features process. |
 | Structured logs | ✅ | `adapters/logging` | `log:` section, `KERNEL_LOG_*` | Level (changeable while running), JSON or text, stderr or stdout, key renaming, redaction, trace ids. |
 | Log file with rotation | ✅ | `adapters/logging` | `log.file`, `KERNEL_LOG_FILE*` | Size, age and count rotation, gzip, file mode, reopen on SIGHUP. Our own rotator, not lumberjack. |
-| Audit log file | ✅ | `cmd/kernel/ops.go` | `log.audit_file`, `KERNEL_AUDIT_LOG` | Admin sign-ins and changes; rotates with the same settings; mode 0600. |
+| Audit log file | ✅ | `cmd/kernel/ops.go` | `log.audit_file`, `KERNEL_AUDIT_LOG` | Admin sign-ins and changes. It rotates with the same settings. Mode 0600. |
 | OpenTelemetry metrics and logs (OTLP) | ⬜ | | | |
 | Sentry / error tracking | ⬜ | | | |
 | Loki / Datadog / CloudWatch log shipping | ⬜ | | | Read stdout with the platform's agent, or add a sink. |
@@ -97,8 +97,8 @@ Last checked against the code on `dev`, 2026-12-18.
 | Bearer token | ✅ | `kernel/auth` | `KERNEL_USER_TOKEN` | |
 | Scoped admin tokens | ✅ | `cmd/kernel/ops.go` | `KERNEL_ADMIN_TOKENS_FILE` | Expiry, lockout. |
 | Policy file | ✅ | `kernel/policy.go` | `KERNEL_POLICY_FILE` | Can only tighten. |
-| `feature` sign-in provider | ⬜ | | | Deferred on purpose; see [Design decisions](/design/). |
-| OIDC login flow, sessions | ⬜ | | | The kernel checks tokens; it does not run a login page. |
+| `feature` sign-in provider | ⬜ | | | Deferred on purpose. See [Design decisions](/design/). |
+| OIDC login flow, sessions | ⬜ | | | The kernel checks tokens. It does not run a login page. |
 | SAML / LDAP | ⬜ | | | |
 
 ## Secrets and config
@@ -106,12 +106,12 @@ Last checked against the code on `dev`, 2026-12-18.
 | Battery | Status | Where | Setting | Notes |
 | --- | --- | --- | --- | --- |
 | `NAME_FILE` secrets | ✅ | `cmd/kernel/envfiles.go` | `*_FILE` | For mounted secrets. |
-| Environment variables and layered YAML config | ✅ | `cmd/kernel`, `kernel/config` | `-config`, `KERNEL_CONFIG`, `FEATURE_*` | Embedded file, then a file, then the environment, then flags; strict; a section for each feature. |
+| Environment variables and layered YAML config | ✅ | `cmd/kernel`, `kernel/config` | `-config`, `KERNEL_CONFIG`, `FEATURE_*` | The order is: embedded file, a file, the environment, flags. The config is strict. Each feature has a section. |
 | Flags file | ✅ | `kernel/flags_file.go` | `KERNEL_FLAGS_FILE` | |
-| Config file, embedded in the binary | ✅ | `cmd/kernelctl build` | `kernelctl build --config`, `--seal` | `go build -overlay`; checked before it reports success; sealed builds ignore the environment for the keys they set. |
+| Config file, embedded in the binary | ✅ | `cmd/kernelctl build` | `kernelctl build --config`, `--seal` | `go build -overlay`. The build checks the file before it reports success. Sealed builds ignore the environment for the keys that they set. |
 | HashiCorp Vault | ⬜ | | | |
 | AWS Secrets Manager / GCP Secret Manager | ⬜ | | | |
-| Kubernetes ConfigMap and Secret | 🟡 | | | Works through env and `*_FILE` today; no watcher. |
+| Kubernetes ConfigMap and Secret | 🟡 | | | Works through env and `*_FILE` today. There is no watcher. |
 | etcd / Consul | ⬜ | | | |
 
 ## Delivery to users
@@ -121,7 +121,7 @@ Last checked against the code on `dev`, 2026-12-18.
 | SMTP email | ⬜ | | | |
 | SMS (Twilio, Africa's Talking) | ⬜ | | | |
 | Push (FCM, APNs) | ⬜ | | | |
-| Outgoing webhooks | ⬜ | | | Signed, retried; fits the outbox. |
+| Outgoing webhooks | ⬜ | | | Signed and retried. Fits the outbox. |
 | Slack / Teams | ⬜ | | | |
 
 ## Files and objects
