@@ -35,7 +35,7 @@ The features do not change. A feature imports only the `sdk`, so the same featur
 ## Step 1: Make an embedded project
 
 ```sh
-kernelctl new project --embedded github.com/acme/shop
+kernelctl new project --embedded github.com/gopcorn/examples/shop
 cd shop
 KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
 ```
@@ -75,12 +75,12 @@ import (
 	"github.com/gopcorn/kernel/kernel"
 	"github.com/gopcorn/kernel/kernel/auth"
 
-	"github.com/acme/shop/features/hello"
-	"github.com/acme/shop/features/catalog"
-	"github.com/acme/shop/features/wallet"
-	"github.com/acme/shop/features/orders"
-	"github.com/acme/shop/features/notifier"
-	"github.com/acme/shop/features/payments"
+	"github.com/gopcorn/examples/shop/features/hello"
+	"github.com/gopcorn/examples/shop/features/catalog"
+	"github.com/gopcorn/examples/shop/features/wallet"
+	"github.com/gopcorn/examples/shop/features/orders"
+	"github.com/gopcorn/examples/shop/features/notifier"
+	"github.com/gopcorn/examples/shop/features/payments"
 	// kernelctl:imports
 )
 

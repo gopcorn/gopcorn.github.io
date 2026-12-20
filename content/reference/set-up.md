@@ -40,10 +40,10 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
 
 ## Step 2: Make the project
 
-1. Make a project with the module name `github.com/acme/shop`:
+1. Make a project with the module name `github.com/gopcorn/examples/shop`:
 
    ```sh
-   kernelctl new project github.com/acme/shop
+   kernelctl new project github.com/gopcorn/examples/shop
    cd shop
    ```
 
@@ -118,7 +118,7 @@ git clone https://github.com/gopcorn/kernel.git
 cd kernel
 make init
 go install ./cmd/kernelctl ./cmd/kernel
-kernelctl new project github.com/acme/shop ~/src/shop --kernel-path "$PWD"
+kernelctl new project github.com/gopcorn/examples/shop ~/src/shop --kernel-path "$PWD"
 ```
 
 **The project directory.** `kernelctl new project <module> [directory]` makes the project in the directory that you give. Without a directory, it uses the last part of the module name.

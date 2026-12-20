@@ -441,9 +441,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/acme/shop/features/catalog"
-	"github.com/acme/shop/features/orders"
-	"github.com/acme/shop/features/wallet"
+	"github.com/gopcorn/examples/shop/features/catalog"
+	"github.com/gopcorn/examples/shop/features/orders"
+	"github.com/gopcorn/examples/shop/features/wallet"
 	"github.com/gopcorn/kernel/kernel"
 	"github.com/gopcorn/kernel/sdk"
 )
