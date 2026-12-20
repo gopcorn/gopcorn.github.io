@@ -17,6 +17,24 @@ The pages in `content/` are the documentation. Edit them here. The page versions
 
 The tutorial (`content/reference/`) builds one project, a shop, in the default layout (a features process next to the ready-made kernel). Run every code block against the released modules before you publish a change to it. Keep `SKILL.md` in the kernel repository in step with these pages.
 
+## Writing rules
+
+All text in the docs uses ASD-STE100 Simplified Technical English. Read [`STE.md`](STE.md) before you write. It has the limits for sentences and paragraphs, the project word list and a checklist.
+
+Run the checks before you open a pull request:
+
+```sh
+python3 scripts/ste-check.py                    # all pages
+python3 scripts/ste-check.py content/design.md  # one page
+python3 scripts/ste-code-guard.py origin/main   # no code block changed
+```
+
+The workflow `.github/workflows/ste.yml` runs the same checks on each pull request. An error fails the check. To keep a rare exception, put `<!-- ste-ignore: reason -->` on the line before the text, and give the reason.
+
+The code-block check fails when a pull request changes a fenced code block. If you must change one, for example for a new version number, add the label `code-change` to the pull request.
+
+The script finds what a script can find. It does not check the full STE dictionary or the meaning of a sentence. A person must read each change.
+
 ## Versions of the docs
 
 The docs are about one version of the kernel, written as major.minor (`current` in `data/versions.yaml`). The top bar shows it. The newest docs are at the root of the site. Older versions are published under `/vX.Y/`, and the version menu in the top bar lists them: the current version first, then the older ones, newest first.

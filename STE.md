@@ -24,7 +24,7 @@ These parts stay as they are:
 - Product and company names.
 
 A rewrite must not change one character inside a fenced code block, unless a person asks for it.
-The script `scripts/ste-code-guard.py` checks this.
+The script `scripts/ste-code-guard.py` checks this. A pull request that must change a code block gets the label `code-change`.
 
 ## Page types
 
@@ -42,7 +42,7 @@ Other limits:
 - Write the action first: "Open the file.", not "In the next step you can open the file."
 - A warning or a caution comes before the step it is about.
 - A note comes after the text it is about.
-- Use the labels **Warning**, **Caution** and **Note**, in this form: `> **Note:** text`.
+- Use the labels **WARNING**, **CAUTION** and **NOTE**, in this form: `> **NOTE:** text`.
 
 ## Rules for sentences
 
