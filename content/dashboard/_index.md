@@ -29,6 +29,7 @@ name in its own audit log.
 | [Connect kernels](/dashboard/kernels/) | The token that each kernel needs, and the secure channel (mutual TLS) |
 | [People and sign-in](/dashboard/people/) | Passwords, passkeys, roles, the first admin, a lost password |
 | [Settings and limits](/dashboard/settings/) | Every setting, how live updates work, what is stored |
+| [Pages and look](/dashboard/look/) | The left rail, the live numbers, the theme and the row density |
 
 ## How it works
 
