@@ -102,7 +102,7 @@ A feature is a Go value with two methods:
 - `Name()` gives the name of the feature. The name is the first part of each URL: `/v1/catalog/...`. Each feature must have a different name.
 - `Init(h sdk.Host)` declares the operations. The features process calls it one time, when it starts.
 
-`Version()` is optional. `kernelctl features`, the catalog and the dashboard show it.
+`Version()` is optional. `kernelctl features`, the catalog and the [dashboard](/dashboard/) show it.
 
 Each `sdk.Op` is one operation:
 
@@ -110,7 +110,7 @@ Each `sdk.Op` is one operation:
 | --- | --- |
 | `Name` | The second part of the URL: `/v1/catalog/get`. |
 | `Access` | Who can call it. `sdk.Public` lets all callers in, also anonymous callers. Chapter 4 tells about the other levels. **Always set it.** An operation without `Access` refuses all callers. |
-| `Request`, `Response` | Examples of the body types. They are only for the catalog of operations (`kernelctl ops` and the dashboard). The kernel does not check bodies. |
+| `Request`, `Response` | Examples of the body types. They are only for the catalog of operations (`kernelctl ops`). The kernel does not check bodies. |
 | `Handle` | The function that runs. |
 
 `sdk.JSON` changes a typed function into a handler. It does these steps:

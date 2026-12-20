@@ -21,7 +21,7 @@ Every setting here was checked against a scratch kernel with a test CA: see
 
 | # | Setting | Why |
 | --- | --- | --- |
-| 1 | `KERNEL_ADMIN_ADDR` on a private interface | Without it the admin API, the dashboard and `/metrics` share the public listener. With it, the public port answers 404 for admin routes. |
+| 1 | `KERNEL_ADMIN_ADDR` on a private interface | Without it the admin API and `/metrics` share the public listener. With it, the public port answers 404 for admin routes. |
 | 2 | `KERNEL_TLS_CERT`, `KERNEL_TLS_KEY`, `KERNEL_TLS_CLIENT_CA` | Without TLS, tokens cross the network in clear text. A client CA makes the admin port refuse any connection without a certificate that the CA signed. The client CA needs `KERNEL_ADMIN_ADDR`. |
 | 3 | `KERNEL_ADMIN_TOKENS_FILE`, and no `KERNEL_ADMIN_TOKEN` | `KERNEL_ADMIN_TOKEN` is one token with every scope and no expiry. It is deprecated: the kernel logs a warning when it is set, and refuses a value shorter than 16 characters, as it does for the tokens in the file. The file holds one token per person or tool, each with scopes and an expiry. |
 | 4 | `KERNEL_SOCKET_TOKEN_FILE`, `KERNEL_SOCKET_UIDS`, and a socket in a 0700 directory | With no secret, any process of an allowed user may say hello. A hello for a feature that another process owns is refused, except after the kernel has started when the new process reports the same features socket as the owner (a redeploy) or the owner cannot be reached. The secret is what stops a stranger from using that. The kernel makes the socket file with mode 0600 from the start. |

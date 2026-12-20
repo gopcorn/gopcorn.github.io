@@ -1,0 +1,9 @@
+{{- /* On the docs of an older version, say so and link to the current docs. */ -}}
+{{- $current := hugo.Data.versions.current -}}
+{{- $viewing := site.Params.viewing | default $current -}}
+{{- if ne $viewing $current }}
+{{- $root := strings.TrimSuffix (printf "v%s/" $viewing) site.Home.Permalink }}
+<div class="version-notice" role="note">
+  These docs are about kernel <strong>v{{ $viewing }}</strong>. Read the <a href="{{ $root }}">docs for the current version, v{{ $current }}</a>.
+</div>
+{{- end }}

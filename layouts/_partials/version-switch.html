@@ -1,0 +1,22 @@
+{{- /*
+  The version of the docs, in the top bar. With older versions in data/versions.yaml it is a
+  menu: the current version first, then the older ones, newest first. The current docs are at
+  the root of the site, the older ones at /vX.Y/.
+*/ -}}
+{{- $current := hugo.Data.versions.current -}}
+{{- $viewing := site.Params.viewing | default $current -}}
+{{- $previous := hugo.Data.versions.previous | default slice -}}
+{{- $root := strings.TrimSuffix (printf "v%s/" $viewing) site.Home.Permalink -}}
+{{- if $previous }}
+<details class="version-switch">
+  <summary title="The version of the kernel that these docs are about">v{{ $viewing }}{{ if eq $viewing $current }} <span class="version-tag">current</span>{{ end }}</summary>
+  <ul>
+    <li><a href="{{ $root }}"{{ if eq $viewing $current }} aria-current="true"{{ end }}>v{{ $current }} <span class="version-tag">current</span></a></li>
+    {{- range $previous }}
+    <li><a href="{{ $root }}v{{ . }}/"{{ if eq . $viewing }} aria-current="true"{{ end }}>v{{ . }}</a></li>
+    {{- end }}
+  </ul>
+</details>
+{{- else }}
+<span class="version-switch version-only" title="The version of the kernel that these docs are about">v{{ $current }}</span>
+{{- end }}

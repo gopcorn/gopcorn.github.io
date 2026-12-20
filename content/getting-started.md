@@ -59,7 +59,7 @@ This procedure takes approximately five minutes. It makes a project with one fea
    kernelctl policy show                       # the policy file in force; "policy reload" reads it again
    ```
 
-The dashboard is at `http://localhost:8080/admin/ui`. Paste the admin token to sign in.
+The admin API is at `http://localhost:8080/admin`. To watch one or more kernels in a browser, use the [dashboard](/dashboard/), which is a separate service.
 
 To get a local database, cache and broker, run `make dev-up` in a checkout of the kernel repository. The command shows the environment variables to export. Put them in `kernel.env`.
 

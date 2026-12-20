@@ -8,6 +8,8 @@ The admin API controls a running kernel. It is on the admin address (`KERNEL_ADM
 
 Each call has a header `Authorization: Bearer <token>`. A token has **scopes**. A scope is a permission. The token `*` has all scopes. Give each person or tool its own token, with the scopes that it needs, and an expiry date (`KERNEL_ADMIN_TOKENS_FILE`). A call that changes something goes in the audit log, with the name of the token.
 
+A tool that acts for many people, such as the [dashboard](/dashboard/), can say who the person is. Give its token the scope `actor:assert`, and it sends the header `X-Admin-Actor: <name>` (1 to 128 printable characters). The audit log then has the name of the person as `on_behalf_of` next to the name of the token. A token without this scope cannot name a person: the header is ignored.
+
 | Route | Scope | What it does |
 | --- | --- | --- |
 | `GET /admin/whoami` | any token | The name and scopes of the token that you use |
@@ -44,7 +46,7 @@ Each call has a header `Authorization: Bearer <token>`. A token has **scopes**. 
 | `GET /admin/alerts` | `read` | The alert rules and the state of each |
 | `GET /admin/metrics` | `metrics` | The metrics as JSON |
 | `GET /metrics` | `metrics` | The metrics for Prometheus (the path can change: `metrics.path`) |
-| `GET /admin/ui` | a token, in the page | The dashboard |
+| `GET /admin/stream` | `read` | A server-sent events stream for the [dashboard](/dashboard/): `hello` once, a `snapshot` of the totals of each feature every second, an `audit` event for each audit event, a `failure` event for each call with status 500 or more |
 
 Other routes of the kernel:
 
@@ -87,4 +89,4 @@ Set `KERNEL_ALERTS_FILE` to a JSON file with a list of rules. Set `KERNEL_ALERT_
 | `server_errors` | Calls with status 500 or more, each second |
 | `circuit_open` | The number of features with an open circuit (no `feature` field) |
 
-A rule fires when the value stays above `above` for `for_seconds` (default 60, least 10). The kernel checks every 10 seconds. A change goes in the log and in the audit log (`alert.firing`, `alert.resolved`), and the dashboard shows a firing rule in "Needs attention". A bad file stops the kernel at start. Each instance checks its own numbers.
+A rule fires when the value stays above `above` for `for_seconds` (default 60, least 10). The kernel checks every 10 seconds. A change goes in the log and in the audit log (`alert.firing`, `alert.resolved`), and the [dashboard](/dashboard/) shows a firing rule on its Alerts page. A bad file stops the kernel at start. Each instance checks its own numbers.

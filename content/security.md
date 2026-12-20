@@ -16,7 +16,7 @@ This page tells you what to do today. Where the kernel does not protect you yet,
 | The kernel | Database credentials, the cache and broker addresses, guard and sign-in secrets, admin tokens | Read and write the data of all features, call all features, change switches and the policy |
 | Your features process | Nothing from the list above | Ask the kernel to store, cache, publish and run SQL for its features. Call other features through the kernel |
 | A caller (a user, a partner, a provider) | Its own credential | Call the operations that its access level, scopes and guards allow |
-| An administrator | An admin token with scopes | Do what the scopes of the token allow in the admin API and the dashboard |
+| An administrator | An admin token with scopes | Do what the scopes of the token allow in the admin API. The [dashboard](/dashboard/) signs in to each kernel with such a token |
 
 Treat your features process as trusted code. A feature in it can read and write the data of all features in the same process. The features process has no database password, but through the kernel it can run SQL for its features. A process cannot use the features of another process, because the kernel checks the session of each call.
 
@@ -33,15 +33,15 @@ When the steps below are in place, set `KERNEL_ENV=production`. The kernel then 
 
    The kernel refuses to start with only one of the two, or with a key that does not match the certificate. It accepts TLS 1.2 or later. Send `SIGHUP` to load a renewed certificate. If the new files do not load, the kernel keeps the old certificate and logs the error. Without these settings the kernel serves plain HTTP and logs a warning. In that case, put TLS in front of it with a reverse proxy or a load balancer.
 
-2. **Keep the admin routes off the public network.** The admin API (`/admin/...`), the dashboard and `/metrics` can have their own listener. Set an address that only your operators can reach:
+2. **Keep the admin routes off the public network.** The admin API (`/admin/...`) and `/metrics` can have their own listener. Set an address that only your operators can reach:
 
    ```sh
    kernel -addr :8080 -admin-addr 127.0.0.1:9090
    ```
 
-   You can also set `KERNEL_ADMIN_ADDR`. Then the main address serves the operations, `/healthz` and `/readyz` only. `/admin` and `/metrics` answer 404 there. The admin address serves the admin API, the dashboard, `/metrics` and `/healthz`, and no operations. Both addresses use the TLS settings of step 1.
+   You can also set `KERNEL_ADMIN_ADDR`. Then the main address serves the operations, `/healthz` and `/readyz` only. `/admin` and `/metrics` answer 404 there. The admin address serves the admin API, `/metrics` and `/healthz`, and no operations. Both addresses use the TLS settings of step 1.
 
-   To make the admin address stricter, ask for a client certificate. Only a client with a certificate from your CA can connect to it:
+   To make the admin address stricter, ask for a client certificate. Only a client with a certificate from your CA can connect to it. This is how the [dashboard](/dashboard/) reaches a kernel (mutual TLS together with an admin token):
 
    ```sh
    KERNEL_TLS_CLIENT_CA=/etc/shop/ops-ca.pem
@@ -127,7 +127,7 @@ In a container, run as a user that is not root, use a read-only file system, dro
 - It compares tokens and keys in constant time, and keeps only hashes of API keys.
 - On Postgres, each feature has its own schema and role.
 - It refuses to run a feature on an old kernel that does not enforce the checks of its operations.
-- The dashboard keeps the admin token for the browser tab only, and sends a strict content security policy. Open the dashboard only over TLS, on a private network.
+- A token can have the scope `actor:assert`. A tool that acts for people, such as the dashboard, then sends `X-Admin-Actor: <person>`, and the audit log of the kernel records the person as `on_behalf_of`. A token without the scope cannot name a person, so give it only to a tool that signs its own users in.
 
 ## Known limits
 

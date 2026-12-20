@@ -52,7 +52,7 @@ When the kernel has more than one option for a task, the steps use one option. F
 | [7. Make features call each other](calls/) | `wallet` and `orders` | Calls through the kernel, `Internal` operations, idempotency |
 | [8. Send events through Kafka](events/) | `notifier` | Events, the outbox, at-least-once delivery |
 | [9. Accept webhooks with guards](guards/) | `payments` | Guards, signatures, secrets |
-| [10. Control the kernel while it runs](control/) | Admin tokens and a policy | Switches, rollouts, tenants, policy, dashboard, audit |
+| [10. Control the kernel while it runs](control/) | Admin tokens and a policy | Switches, rollouts, tenants, policy, audit |
 | [11. Prepare for production](production/) | Limits and tracing | Rate limits, circuit breakers, health, metrics, traces |
 | [12. Run the two programs yourself](separate-process/) | A deployment | The socket, the order of starting, every setting of the kernel |
 | [13. Test your features](testing/) | — | All the ways to test a feature |

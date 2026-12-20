@@ -1,0 +1,23 @@
+<style>
+  .version-switch { position: relative; margin-left: .25rem; font-size: .8rem; }
+  .version-switch summary, .version-only {
+    cursor: pointer; list-style: none; border: 1px solid rgba(128,128,128,.4);
+    border-radius: .375rem; padding: .1rem .5rem; white-space: nowrap; user-select: none;
+  }
+  .version-only { cursor: default; }
+  .version-switch summary::-webkit-details-marker { display: none; }
+  .version-switch summary::after { content: " \25BE"; }
+  .version-switch ul {
+    position: absolute; z-index: 30; left: 0; margin-top: .25rem; min-width: 9rem; padding: .25rem;
+    list-style: none; border: 1px solid rgba(128,128,128,.4); border-radius: .5rem;
+    background: Canvas; color: CanvasText; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  }
+  .version-switch li a { display: block; padding: .25rem .5rem; border-radius: .25rem; text-decoration: none; }
+  .version-switch li a:hover { background: rgba(128,128,128,.18); }
+  .version-switch li a[aria-current] { font-weight: 600; }
+  .version-tag { opacity: .65; font-size: .75rem; }
+  .version-notice {
+    margin: 0 0 1rem; padding: .6rem .9rem; border-radius: .5rem;
+    border: 1px solid rgba(217,119,6,.5); background: rgba(217,119,6,.1);
+  }
+</style>

@@ -6,7 +6,9 @@ The Gopcorn [kernel](https://github.com/gopcorn/kernel) is like the [kernel of a
 
 A feature is a normal Go package, for example deposits, a wallet or withdrawals. Features do not call each other directly. They call each other through the kernel. Each feature declares its operations and the access level of each operation. The kernel does the same checks on every call: it checks that the feature is on, that the caller can use the operation, and that the request is not too large. The kernel does not read or validate the data that features send. Each feature validates its own input.
 
-You can switch features on and off while the kernel runs, with an admin API, the `kernelctl` command or the dashboard.
+You can switch features on and off while the kernel runs, with an admin API, the `kernelctl` command or the [dashboard](/dashboard/), a separate service that shows a whole fleet of kernels.
+
+These docs are about **kernel v1.7**.
 
 ## Choose how to use it
 

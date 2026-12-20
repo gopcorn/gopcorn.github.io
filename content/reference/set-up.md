@@ -92,7 +92,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
    kernelctl ops
    ```
 
-4. Open the dashboard at `http://localhost:8080/admin/ui`. Paste the admin token to sign in.
+4. The admin API is at `http://localhost:8080/admin`. Use `kernelctl`, or run the [dashboard](/dashboard/) and point it at this kernel.
 
 5. Stop the programs with Ctrl+C in the first terminal.
 
