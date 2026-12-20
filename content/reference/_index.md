@@ -10,7 +10,7 @@ This reference is a tutorial. You make one project, a small shop, from the start
 
 The shop uses the **default layout**: your features run in their own program, next to the ready-made `kernel`. You do not write a `main` for the kernel. You set the kernel with environment variables. If you must put the kernel in your own program, chapter 15 shows how. The [options page](/options/) compares the two ways.
 
-A feature starts in one file. From chapter 3, the features of the shop are split into files: one file for the feature, one for the code that its operations share, and one for each operation. A feature with many operations and much logic stays easy to read and to change.
+A feature starts in one file. From chapter 3, the features of the shop are split into files. There is one file for the feature, one for the code that its operations share, and one for each operation. A feature with many operations and much logic stays easy to read and to change.
 
 When the kernel has more than one option for a task, the steps use one option. For example, the shop keeps its data in Postgres. The section **All options** at the end of each chapter tells about the other options, for example MariaDB, SQLite and MongoDB.
 
@@ -84,7 +84,7 @@ Do the chapters in sequence. Each chapter uses the result of the chapter before 
 | Scope | A named permission, for example `wallet:credit`. An operation can require scopes. |
 | Guard | A check on the request itself, for example a signature. |
 
-The kernel does the same checks, in the same order, on every call. Thus a feature does not do these checks itself:
+The kernel does the same checks, in the same order, on every call. So a feature does not do these checks itself:
 
 | # | Check | Answer if it fails |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ The kernel does the same checks, in the same order, on every call. Thus a featur
 | 5 | The caller holds each required scope. | 403 `missing_scope` |
 | 6 | The body is not too large. | 413 `too_large` |
 | 7 | Each guard passes. | 401 `guard_failed` |
-| 8 | The circuit of the feature is closed. | 503 `circuit_open` |
+| 8 | The circuit of the feature is open. | 503 `circuit_open` |
 | 9 | The handler runs, with a timeout. | The answer of the handler, 504 `timeout` or 500 `internal` |
 
 Before check 1, the rate limiter can answer 429 `rate_limited`. Calls from one feature to another skip checks 4, 5 and 7.
