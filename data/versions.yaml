@@ -1,0 +1,8 @@
+# The version of the kernel that these docs are about, as major.minor.
+# The docs show it in the top bar, next to the title.
+current: "1.7"
+
+# Older versions of the docs, newest first. Each one needs a git tag "docs/vX.Y" in this
+# repository: the site builds that tag and publishes it under /vX.Y/.
+# See "Publish a new version of the docs" in readme.md.
+previous: []

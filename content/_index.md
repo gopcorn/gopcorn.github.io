@@ -8,6 +8,8 @@ A feature is a normal Go package, for example deposits, a wallet or withdrawals.
 
 You can switch features on and off while the kernel runs, with an admin API, the `kernelctl` command or the [dashboard](/dashboard/), a separate service that shows a whole fleet of kernels.
 
+These docs are about **kernel v1.7**.
+
 ## Choose how to use it
 
 You have two ways to run your features. The first way is the default.
