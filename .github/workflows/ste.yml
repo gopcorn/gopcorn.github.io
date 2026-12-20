@@ -1,7 +1,8 @@
 name: Check the writing rules
 
 # The docs use ASD-STE100. See STE.md.
-# For now the checks only report. They do not fail the run.
+# An error in the sentence check fails the run.
+# A changed code block fails the run, unless the pull request has the label "code-change".
 
 on:
   pull_request:
@@ -24,11 +25,10 @@ jobs:
           fetch-depth: 0
 
       - name: Check the sentences
-        continue-on-error: true
         run: |
           python3 scripts/ste-check.py --summary --strict | tee "$GITHUB_STEP_SUMMARY"
 
       - name: Check the code blocks
-        continue-on-error: true
+        if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'code-change') }}
         run: |
-          python3 scripts/ste-code-guard.py "origin/${{ github.base_ref || 'main' }}"
+          python3 scripts/ste-code-guard.py "origin/${{ github.base_ref }}"
