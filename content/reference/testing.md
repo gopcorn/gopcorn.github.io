@@ -89,13 +89,13 @@ res := k.Dispatch(ctx, sdk.Request{
 })
 ```
 
-`Dispatch` without HTTP has no headers. Thus guards refuse those calls. Test guards with `sdktest` and `RunGuards`.
+`Dispatch` without HTTP has no headers. So guards refuse those calls. Test guards with `sdktest` and `RunGuards`.
 
 `shoptest/shop_test.go` from chapter 7 is a full example.
 
 ## Test a kernel build with the conformance suite
 
-If you build your own kernel, for example with your own storage or sign-in, the conformance suite checks that it gives the documented answers over HTTP:
+If you build your own kernel, the conformance suite checks that it gives the documented answers over HTTP. An example is a kernel with your own storage or sign-in. First, add the module:
 
 ```sh
 go get github.com/gopcorn/kernel/conformance@latest
@@ -123,7 +123,7 @@ func TestConformance(t *testing.T) {
 }
 ```
 
-A kernel that supports policy files must also pass `conformance.RunPolicy`. Its factory gets the path of the policy file, and it returns the error from `Start`, because some tests expect the kernel to refuse a policy.
+A kernel that supports policy files must also pass `conformance.RunPolicy`. Its factory gets the path of the policy file. It returns the error from `Start`, because some tests expect the kernel to refuse a policy.
 
 ## Test storage adapters
 

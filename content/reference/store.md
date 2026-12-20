@@ -23,7 +23,7 @@ A feature cannot read the store of another feature. The kernel gives each featur
 
 ## Step 1: Split the catalog into files
 
-The catalog now has three operations and logic that more than one operation uses. One file would grow long, and a change to one operation would sit among the others. Thus split the feature. All the files are in the package `catalog`, so each file sees the names in the other files.
+The catalog now has three operations and logic that more than one operation uses. One file would grow long, and a change to one operation would sit among the others. So split the feature. All the files are in the package `catalog`, so each file sees the names in the other files.
 
 | File | What it holds |
 | --- | --- |
@@ -34,7 +34,7 @@ The catalog now has three operations and logic that more than one operation uses
 Use this layout for each feature that has more than one operation:
 
 - Write each operation as a function that takes the host and returns an `sdk.Op`, for example `func addOp(h sdk.Host) sdk.Op`. `Init` calls `h.Handle(addOp(h))`.
-- Write code that two operations use one time, in `model.go`. In the catalog, `add` and `list` both read the list of IDs, and `list` and `get` both read a product. Thus `model.go` has `loadIndex` and `loadProduct`. When the code changes, you change it in one place.
+- Write code that two operations use one time, in `model.go`. In the catalog, `add` and `list` both read the list of IDs, and `list` and `get` both read a product. So `model.go` has `loadIndex` and `loadProduct`. When the code changes, you change it in one place.
 - A function in `model.go` takes an `sdk.Tx`. The store and a transaction are both an `sdk.Tx`, so the same function works inside and outside `InTx`.
 - Keep the tests in one file, `catalog_test.go`. A test calls the feature through `Dispatch`, so it does not change when you move code between files.
 
@@ -231,10 +231,10 @@ func getOp(h sdk.Host) sdk.Op {
 
 Important points in this code:
 
-- The store has no "list all keys" function. Thus the feature keeps its own list of IDs in the key `index`. `loadIndex` reads it. A missing index is not an error: it means that there are no products yet.
+- The store has no "list all keys" function. So the feature keeps its own list of IDs in the key `index`. `loadIndex` reads it. A missing index is not an error: it means that there are no products yet.
 - `add` reads the index, writes the product and writes the index in one transaction. If one step fails, no step stays.
 - `Access: sdk.Admin` lets only operators call `add`. An anonymous caller gets 401. A signed-in user who is not an operator gets 403.
-- `get` turns `sdk.ErrNotFound` into a 404 with a clear message. `list` does not, because a product that is in the index but not in the store is a fault in the data, not a missing product. The caller gets 500 and the kernel logs the error.
+- `get` turns `sdk.ErrNotFound` into a 404 with a clear message. `list` does not. A product that is in the index but not in the store is a fault in the data, not a missing product. The caller gets 500 and the kernel logs the error.
 
 ## Step 2: Test it through the kernel
 
@@ -330,4 +330,6 @@ Only the test imports the `kernel` module. The features process does not.
 
 **Keys for each tenant.** If your callers belong to customer organisations (tenants), put the tenant at the start of each key, for example `r.Caller.Tenant + ":product:" + id`. Then the data of each tenant stays apart. Chapter 10 tells about tenants.
 
-**Transactions on Postgres.** On Postgres, the kernel opens one transaction for each request, before the handler, when the feature runs in the kernel process. It commits the transaction when the handler succeeds. For a feature in a features process, `InTx` is one transaction on the kernel for the time of the call, and each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.
+**Transactions on Postgres.** On Postgres, the kernel opens one transaction for each request, before the handler, when the feature runs in the kernel process. It commits the transaction when the handler succeeds.
+
+For a feature in a features process, `InTx` is one transaction on the kernel for the time of the call. Each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.

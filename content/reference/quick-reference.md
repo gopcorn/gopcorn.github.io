@@ -155,14 +155,14 @@ kernelctl version
 
 | You want | Use | Chapter |
 | --- | --- | --- |
-| Settings for a feature | `h.Config(&cfg)`; the file section `features.<name>`; `sdk.SecretString` for secrets | [16](/reference/configure/) |
-| Settings for the kernel in a file | `kernel.yaml`: `log`, `metrics`, `runners`, `temporal`, `settings`; `-config`, `KERNEL_CONFIG` | [16](/reference/configure/) |
+| Settings for a feature | `h.Config(&cfg)`, the file section `features.<name>`, and `sdk.SecretString` for secrets | [16](/reference/configure/) |
+| Settings for the kernel in a file | `kernel.yaml` with the sections `log`, `metrics`, `runners`, `temporal` and `settings`. Use `-config` or `KERNEL_CONFIG` to name the file. | [16](/reference/configure/) |
 | The file inside the program | `kernelctl build --config kernel.yaml` | [16](/reference/configure/) |
 | A log file with rotation | `log.output: file`, `log.file.path`, `max_size_mb`, `max_backups`, `compress` | [16](/reference/configure/) |
 | Metrics | `GET /metrics` with a token that has the scope `metrics` | [16](/reference/configure/) |
-| Work that runs for the life of the process | A method `Run(ctx) error`; `sdk.Every`; `sdk.Fatal`; `sdk.Ready` | [17](/reference/runners/) |
-| One instance of a runner for the cluster | `RunnerSpec{Exclusive: true}`; the kernel holds the lock (`client.Config.Locker` is optional) | [17](/reference/runners/) |
-| A long process | `h.Workflow(sdk.Workflow{...})`; `w.Call`, `w.Sleep`, `w.WaitSignal`; `h.Workflows().Start` | [18](/reference/workflows/) |
+| Work that runs for the life of the process | A method `Run(ctx) error`, `sdk.Every`, `sdk.Fatal` and `sdk.Ready` | [17](/reference/runners/) |
+| One instance of a runner for the cluster | `RunnerSpec{Exclusive: true}`. The kernel holds the lock. `client.Config.Locker` is optional. | [17](/reference/runners/) |
+| A long process | `h.Workflow(sdk.Workflow{...})`, `w.Call`, `w.Sleep`, `w.WaitSignal` and `h.Workflows().Start` | [18](/reference/workflows/) |
 | A workflow in a features process | `client.Config.Workflows = temporal.New(cfg, nil)` | [18](/reference/workflows/) |
 | A smaller kernel | `kernelctl build --without kafka,mongodb,...` | [Config](/operate/config/) |
 
