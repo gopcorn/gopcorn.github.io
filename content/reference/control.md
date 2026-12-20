@@ -199,7 +199,7 @@ To release a feature safely, increase the percent in steps: 10, 50, 100. To stop
 
 ## Step 6: Use the dashboard
 
-The kernel has no web page of its own. The [dashboard](/dashboard/) is a separate service that shows every kernel in one place, live, and sends a change to several kernels at once. It signs in to each kernel with an admin token, so give it a token with the scopes that it needs (the `ops` token above, plus `actor:assert`, is a good start). The dashboard disables the actions that the role of the person cannot do.
+The kernel has no web page of its own. The [dashboard](/dashboard/) is a separate service that shows every kernel in one place, live, and sends a change to several kernels at once. It signs in to each kernel with an admin token. Give it a token with the scopes that it needs. The `ops` token above, plus `actor:assert`, is a good start. The dashboard disables the actions that the role of the person cannot do.
 
 If you only have one kernel and prefer the command line, `kernelctl` does the same things: `kernelctl features`, `ops`, `policy` and `op`.
 
@@ -250,4 +250,6 @@ An unknown token gets 401. A known token without the scope gets 403.
 
 ### The audit log
 
-By default, audit lines go to the log of the kernel with `audit=true`. To write them to a file as well, set `KERNEL_AUDIT_LOG=audit.jsonl`: the kernel writes one JSON line for each event. Each event has the time, the name of the token, the action, the feature, the outcome, the request ID, the address and details such as the old and new values. In an embedded kernel, you can implement `kernel.AuditSink` (one method, `Record(ctx, kernel.AuditEvent)`) and give it to `kernel.WithAuditSink`.
+By default, audit lines go to the log of the kernel with `audit=true`. To write them to a file as well, set `KERNEL_AUDIT_LOG=audit.jsonl`. The kernel then writes one JSON line for each event. Each event has these fields: the time, the token name, the action and the feature. It also has the outcome, the request ID and the address. Some events have details, such as the old and new values.
+
+In an embedded kernel, you can implement `kernel.AuditSink` and give it to `kernel.WithAuditSink`. It has one method, `Record(ctx, kernel.AuditEvent)`.

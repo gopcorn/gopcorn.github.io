@@ -11,7 +11,7 @@ In this chapter, a payment provider sends top-ups to the shop. The provider does
 A guard checks the request itself: a signature, a key or the address of the sender.
 
 - **A guard can only refuse.** If a guard fails, the answer is 401 `guard_failed`. The answer does not tell which check failed. The kernel logs the reason at debug level.
-- **A guard does not sign a caller in.** The caller stays anonymous. Thus the operation is `Public`.
+- **A guard does not sign a caller in.** The caller stays anonymous. So the operation is `Public`.
 - **Guards run after the checks for access, scopes and body size.** A guard never reads a body that is too large.
 - **Guards do not run for calls between features.** You cannot put guards on an `Internal` operation.
 
@@ -23,7 +23,7 @@ A guard checks the request itself: a signature, a key or the address of the send
    kernelctl new feature payments
    ```
 
-2. Make the feature in files, as in chapter 3: `payments.go` for the feature, `model.go` for the types and `topup.go` for the operation. Replace the contents of `features/payments/payments.go`:
+2. Make the feature in files, as in chapter 3. Use `payments.go` for the feature, `model.go` for the types and `topup.go` for the operation. Replace the contents of `features/payments/payments.go`:
 
    ```go
    // Package payments receives top-ups from a payment provider. The provider
@@ -114,7 +114,7 @@ A guard checks the request itself: a signature, a key or the address of the send
    }
    ```
 
-`sdk.HMACSHA256` checks that `X-Signature` holds the HMAC-SHA256 of the request, made with the secret in the environment variable `PAYMENTS_WEBHOOK_SECRET`. With `TimestampHeader`, the signed message is `<timestamp>.<body>`. The guard refuses a timestamp that is more than 5 minutes from now. Thus a copied request cannot be sent again later.
+`sdk.HMACSHA256` checks that `X-Signature` holds the HMAC-SHA256 of the request, made with the secret in the environment variable `PAYMENTS_WEBHOOK_SECRET`. With `TimestampHeader`, the signed message is `<timestamp>.<body>`. The guard refuses a timestamp that is more than 5 minutes from now. A person cannot send a copied request again later.
 
 ## Step 2: Test the guard
 
@@ -282,8 +282,9 @@ h.Handle(sdk.Op{
 })
 ```
 
-- **What the kernel checks.** The URL has an ID, an expiry and a signature of the path, the ID and the expiry. A URL for one operation does not work on another. A person who only knows the address of the operation cannot make a URL that passes. The check is in the kernel; the handler never sees the secret.
-- **It works once.** After the handler answers with a status below 400, the same URL gets 409 `already_handled` and the handler does not run. A call that fails (400 or more) leaves the URL free, so the provider's retry is handled. Two copies that arrive together run the handler once; the other gets 409 `callback_in_progress`. If the store of used URLs cannot be reached, the answer is 503 `callback_unavailable`, so the provider retries.
+- **What the kernel checks.** The URL has an ID, an expiry and a signature of the path, the ID and the expiry. A URL for one operation does not work on another. A person who only knows the address of the operation cannot make a URL that passes. The check is in the kernel. The handler never sees the secret.
+- **It works once.** After the handler answers with a status below 400, the same URL gets 409 `already_handled` and the handler does not run.
+- **A failed call or a busy URL.** A call that fails (400 or more) leaves the URL free. The kernel then accepts the retry of the provider. Two copies that arrive together run the handler once. The other gets 409 `callback_in_progress`. If the store of used URLs cannot be reached, the answer is 503 `callback_unavailable`, so the provider retries.
 - **Several kernels.** The used URLs are in the memory of one kernel. With more than one kernel, set `KERNEL_CALLBACK_REPLAY=shared` (needs `REDIS_URL` or `VALKEY_URL`) so that all of them share the records.
 - **Where the secret is.** The kernel reads `PAYMENTS_CALLBACK_SECRET` for the guard. The process that makes the URLs needs it as well. In the default layout that is the features process, so give it this one secret. It is 16 characters or more, and you change it without downtime with `PAYMENTS_CALLBACK_SECRET_PREVIOUS`.
 - **Lifetime.** A URL lives for at most 7 days. Make it for the time the provider needs, such as 30 minutes.
@@ -312,4 +313,4 @@ If the provider cannot be given a URL of your own, use an address list instead, 
 
 ### Guards and a separate process
 
-Built-in guards run in the kernel, not in your features process. Thus the secret is in the environment of the kernel (`kernel.env`), and the features process does not need it. A `Custom` guard runs in the features process.
+Built-in guards run in the kernel, not in your features process. So the secret is in the environment of the kernel (`kernel.env`), and the features process does not need it. A `Custom` guard runs in the features process.

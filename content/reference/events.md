@@ -33,7 +33,7 @@ Only `features/orders/place.go` changes. Add `"encoding/json"` to its imports. T
    rm features/notifier/notifier_test.go
    ```
 
-2. Make the feature in files. The notifier has a subscription and one operation, and both read the inbox of a user. Thus `model.go` has `loadInbox`. Replace the contents of `features/notifier/notifier.go`:
+2. Make the feature in files. The notifier has a subscription and one operation, and both read the inbox of a user. So `model.go` has `loadInbox`. Replace the contents of `features/notifier/notifier.go`:
 
    ```go
    // Package notifier tells users about their orders. It reacts to the event
@@ -154,7 +154,7 @@ Only `features/orders/place.go` changes. Add `"encoding/json"` to its imports. T
    }
    ```
 
-**At least once.** The kernel can deliver the same event two times, for example after a restart. Thus each handler must be idempotent: a second run must change nothing. `notifier` remembers each order ID in a `seen:` key, in the same transaction as the message.
+**At least once.** The kernel can deliver the same event two times, for example after a restart. So each handler must be idempotent: a second run must change nothing. `notifier` remembers each order ID in a `seen:` key, in the same transaction as the message.
 
 **Errors.** If the handler returns an error, the kernel tries the event again later. Return `nil` for an event that can never succeed, for example an event with bad JSON. Otherwise the kernel tries it again and again.
 
@@ -220,7 +220,10 @@ go test -race ./...
 
 - **No event is lost with Postgres.** The outbox marks an event as sent only after the broker confirms it. If the broker is down, the events wait in Postgres.
 - **At least once.** The outbox can stop after the confirmation and before it marks the row. Then it sends the event again. Make each handler idempotent.
-  The helper `sdk.Once(store, key, handler)` does this for you: it checks a mark and runs the handler in one transaction of the store, so the writes of the handler and the mark commit together and a repeated event does nothing. Choose the key yourself, for example a deposit ID from the payload (`sdk.PayloadKey` uses a hash of the topic and payload, only for events where equal payloads are the same event). Test each handler by delivering every event twice.
+
+  The helper `sdk.Once(store, key, handler)` does this for you. It checks a mark and runs the handler in one transaction of the store. The writes of the handler and the mark commit together, so a repeated event does nothing.
+
+  Choose the key yourself, for example a deposit ID from the payload. `sdk.PayloadKey` uses a hash of the topic and payload. Use it only for events where equal payloads are the same event. Test each handler: deliver every event twice.
 - **MariaDB has an outbox only when you ask for it.** Set `KERNEL_MARIADB_OUTBOX=on` (MariaDB 10.6 or newer) to keep events safe across a restart. Without it, MariaDB uses the in-memory bus, and in production mode the kernel refuses to start unless you set `KERNEL_EVENTS=at-most-once`.
 - **Retries and dead letters.** The kernel tries a failed handler again, up to 5 times. The pause starts at 200 ms and doubles, up to 10 s. After that, the event goes to the topic `<topic>.dlq`, for example `order.placed.dlq`, and the kernel continues. Other handlers of the same event are not affected. In an embedded kernel, `broker.Options` sets `MaxAttempts`, `Backoff` and `MaxBackoff`.
 - **Replay.** Repair the cause, then move the dead letters back. In an embedded kernel, use `broker.Replay(ctx, b, "order.placed", "shop", 5*time.Second)`. It returns how many events it moved.
