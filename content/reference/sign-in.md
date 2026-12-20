@@ -242,7 +242,9 @@ Use the format `feature:action`, for example `payments:refund`. A name has 1 to 
 
 ### Sign-in providers
 
-The sign-in config has a list of providers. The kernel tries them in sequence. **The first provider that recognises the credential decides, and its answer is final.** If it refuses the credential, the caller is anonymous. The next provider does not try. Thus a forged token cannot get through a weaker check. A request without a credential is anonymous. That is not an error: `Public` operations still work.
+The sign-in config has a list of providers. The kernel tries them in sequence. **The first provider that recognises the credential decides, and its answer is final.** If it refuses the credential, the caller is anonymous. The next provider does not try. So a forged token cannot get through a weaker check.
+
+A request without a credential is anonymous. That is not an error. `Public` operations still work.
 
 An example with all four provider types:
 
@@ -284,7 +286,7 @@ To check a config on a computer that does not have the secrets, use `kernelctl a
 
 The kernel reads the config strictly. An unknown field, a missing or short secret, or a bad keys file stops the kernel at startup.
 
-Cost of each request on one laptop core: HS256 approximately 1.2 µs, RS256 approximately 29 µs, ES256 approximately 56 µs, an API key or gateway header approximately 0.1 µs.
+Cost of each request on one laptop core: HS256 takes about 1.2 µs, RS256 about 29 µs and ES256 about 56 µs. An API key or gateway header takes about 0.1 µs.
 
 ### Headers that features cannot read
 

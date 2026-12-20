@@ -4,9 +4,9 @@ weight: 18
 type: docs
 ---
 
-Some work takes hours or days: wait for a payment, then ship; wait for a confirmation, or cancel. A **workflow** is code for this kind of work. It keeps its state when a program restarts. The kernel runs workflows on [Temporal](https://temporal.io).
+Some work takes hours or days. An example is to wait for a payment, then ship. Another is to wait for a confirmation, or cancel. A **workflow** is code for this kind of work. It keeps its state when a program restarts. The kernel runs workflows on [Temporal](https://temporal.io).
 
-In this chapter, you add a feature `fulfil`. An order is reserved. If it is paid in time, it is shipped. If it is not paid in time, it is released.
+In this chapter, you add a feature `fulfil`. The feature reserves an order. If the customer pays in time, the feature ships the order. If the customer does not pay in time, the feature releases the order.
 
 ## Step 1: Start Temporal for development
 
@@ -69,8 +69,8 @@ func declareOrder(h sdk.Host, payWithin time.Duration) {
 Workflow code follows rules, because Temporal runs it again from the start after a restart:
 
 - Use only `w` for time, waiting and calls. Do not use `time.Now`, random numbers, goroutines, a database or the network inside `Run`.
-- Anything that touches the world is a **step**. `w.Call(feature, op, body)` calls an operation of a feature through the kernel, one time. The answer is remembered, so the step does not run again when the workflow is replayed.
-- A step that fails with a 5xx answer is tried again. A 4xx answer comes back as an `*sdk.Error`.
+- Anything that touches the world is a **step**. `w.Call(feature, op, body)` calls an operation of a feature through the kernel, one time. The workflow remembers the answer, so the step does not run again when the workflow is replayed.
+- The kernel tries a step again when it fails with a 5xx answer. A 4xx answer comes back as an `*sdk.Error`.
 - A step can still run twice, for example after a crash. Write the operation so that a second run does the same as the first.
 
 The feature, `features/fulfil/fulfil.go`:
@@ -316,7 +316,7 @@ A workflow can start when an event arrives. Add a trigger to the workflow:
 Triggers: []sdk.Trigger{{Topic: "orders.placed", IDFrom: "order_id"}},
 ```
 
-The id of the workflow comes from the field `order_id` of the event. Events arrive at least one time, and a second start with the same id does nothing, so a repeated event does not start a second workflow. A trigger with `Signal: "order.paid"` sends the event to the workflow as a signal in place of starting one.
+The id of the workflow comes from the field `order_id` of the event. Events arrive at least one time. A second start with the same id does nothing. So a repeated event does not start a second workflow. A trigger with `Signal: "order.paid"` sends the event to the workflow as a signal in place of starting one.
 
 ## Look after workflows
 
