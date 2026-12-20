@@ -26,6 +26,8 @@ name in its own audit log.
 | Page | What it tells |
 | --- | --- |
 | [Install](/dashboard/install/) | Run it with Docker, and what it needs |
+| [Connect a kernel on your computer](/dashboard/connect-local/) | Plain HTTP and the development token, for a trial |
+| [Connect a kernel in production](/dashboard/connect-production/) | HTTPS, certificates, a client certificate and a scoped token |
 | [Connect kernels](/dashboard/kernels/) | The token that each kernel needs, and the secure channel (mutual TLS) |
 | [People and sign-in](/dashboard/people/) | Passwords, passkeys, roles, the first admin, a lost password |
 | [Settings and limits](/dashboard/settings/) | Every setting, how live updates work, what is stored |

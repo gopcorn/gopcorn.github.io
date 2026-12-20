@@ -1,6 +1,6 @@
 ---
 title: "Pages and look"
-weight: 5
+weight: 7
 type: docs
 ---
 

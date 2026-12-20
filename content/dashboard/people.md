@@ -1,6 +1,6 @@
 ---
 title: "People and sign-in"
-weight: 3
+weight: 5
 type: docs
 ---
 

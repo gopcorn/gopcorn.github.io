@@ -1,6 +1,6 @@
 ---
 title: "Settings and limits"
-weight: 4
+weight: 6
 type: docs
 ---
 
