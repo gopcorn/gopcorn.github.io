@@ -1,0 +1,34 @@
+name: Check the writing rules
+
+# The docs use ASD-STE100. See STE.md.
+# For now the checks only report. They do not fail the run.
+
+on:
+  pull_request:
+    paths:
+      - "content/**"
+      - "scripts/ste-*"
+      - "STE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ste:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the sentences
+        continue-on-error: true
+        run: |
+          python3 scripts/ste-check.py --summary --strict | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the code blocks
+        continue-on-error: true
+        run: |
+          python3 scripts/ste-code-guard.py "origin/${{ github.base_ref || 'main' }}"
