@@ -39,10 +39,10 @@ Environment variables win over the file.
 
 ## Rotation
 
-A rotated file is named `kernel-20260102T150405.000.log` (with `.gz` when
+The kernel names a rotated file like `kernel-20260102T150405.000.log` (with `.gz` when
 compressed) in the same directory. A line is never split across files.
-Rotation is by size, not by clock; for daily files use `logrotate` and let the
-kernel reopen the file: **SIGHUP reopens the log and audit files**.
+Rotation is by size, not by clock. For daily files, use `logrotate` and let the
+kernel reopen the file. **SIGHUP reopens the log and audit files**.
 
 ## Level while running
 
@@ -50,7 +50,7 @@ kernel reopen the file: **SIGHUP reopens the log and audit files**.
 curl -XPUT -H "Authorization: Bearer $TOKEN" $ADMIN/admin/log-level -d '{"level":"debug"}'
 ```
 
-Needs the scope `log:write`; the change is audited. `GET` shows the level.
+Needs the scope `log:write`. The kernel audits the change. `GET` shows the level.
 
 ## What is on each line
 

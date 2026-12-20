@@ -4,7 +4,7 @@ weight: 8
 type: docs
 ---
 
-A battery is an integration that the kernel plugs into: a database, a cache, a broker, a sign-in method, an observability tool or a workflow engine. A feature never imports one. It asks the `sdk.Host` for `Store()`, `Cache()` or `Bus()`, and the operator picks the battery with settings.
+A battery is an integration that the kernel plugs into. Examples are a database, a cache, a broker, a sign-in method, an observability tool and a workflow engine. A feature never imports one. It asks the `sdk.Host` for `Store()`, `Cache()` or `Bus()`, and the operator picks the battery with settings.
 
 Status: **done** means implemented and tested. **Partly** means that it works with limits that the notes tell. **Not built** means no code.
 
@@ -44,7 +44,7 @@ Status: **done** means implemented and tested. **Partly** means that it works wi
 | --- | --- | --- | --- |
 | Runners | Done | `runners:` | Code that runs for the life of the process, with restarts. Also in a features process. [Chapter 17](/reference/runners/) |
 | Exclusive runners | Done | `RunnerSpec{Exclusive: true}` | One instance at a time, with a Postgres, Redis or in-process lock. |
-| Temporal | Done | `TEMPORAL_*` | Workflows. Start, signal, describe, list, terminate. Not built: queries, child workflows, schedules, versioning. [Chapter 18](/reference/workflows/) |
+| Temporal | Done | `TEMPORAL_*` | Workflows. Start, signal, describe, list, `terminate`. Not built: queries, child workflows, schedules, versioning. [Chapter 18](/reference/workflows/) |
 | Cron | Not built | | Use an exclusive runner with `sdk.Every`. |
 
 ## Observability

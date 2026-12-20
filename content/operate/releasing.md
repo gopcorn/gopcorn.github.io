@@ -38,7 +38,7 @@ The script goes through the open release pull requests in the order above. For e
 
 1. fixes a conflict in `.release-please-manifest.json` (`scripts/release-sync.sh`),
 2. waits for the checks, and stops if one fails,
-3. merges the pull request, then waits for the tag, for the Go proxy (library modules) and for the kernel binary (the kernel).
+3. merges the pull request, then waits for the tag. It also waits for the Go proxy (library modules) or the kernel binary (the kernel).
 
 Then it waits for the pin bump pull request, waits for its checks, and merges it. Last, it releases `cmd/kernelctl`.
 

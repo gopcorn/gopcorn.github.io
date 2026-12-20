@@ -46,7 +46,7 @@ A tool that acts for many people, such as the [dashboard](/dashboard/), can say 
 | `GET /admin/alerts` | `read` | The alert rules and the state of each |
 | `GET /admin/metrics` | `metrics` | The metrics as JSON |
 | `GET /metrics` | `metrics` | The metrics for Prometheus (the path can change: `metrics.path`) |
-| `GET /admin/stream` | `read` | A server-sent events stream for the [dashboard](/dashboard/): `hello` once, a `snapshot` of the totals of each feature every second, an `audit` event for each audit event, a `failure` event for each call with status 500 or more |
+| `GET /admin/stream` | `read` | A server-sent events stream for the [dashboard](/dashboard/). It sends `hello` once. It sends a `snapshot` of the totals of each feature every second. It sends an `audit` event for each audit event, and a `failure` event for each call with status 500 or more |
 
 Other routes of the kernel:
 
@@ -72,7 +72,7 @@ The other operations of the feature stay on. The kernel saves the switch in the 
 
 ## Alerts
 
-Set `KERNEL_ALERTS_FILE` to a JSON file with a list of rules. Set `KERNEL_ALERT_WEBHOOK` to an `http` or `https` URL to get one `POST` with a JSON body each time a rule starts to fire and each time it resolves. The kernel does not follow redirects and tries once, for 5 seconds.
+Set `KERNEL_ALERTS_FILE` to a JSON file with a list of rules. To get alerts by webhook, set `KERNEL_ALERT_WEBHOOK` to an `http` or `https` URL. The kernel sends one `POST` with a JSON body each time a rule starts to fire and each time it resolves. The kernel does not follow redirects. It tries once, for 5 seconds.
 
 ```json
 [
