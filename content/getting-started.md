@@ -19,7 +19,7 @@ This procedure takes approximately five minutes. It makes a project with one fea
 2. Make a project. The project has a feature with the name `hello`:
 
    ```sh
-   kernelctl new project github.com/acme/shop
+   kernelctl new project github.com/gopcorn/examples/shop
    cd shop
    ```
 
@@ -95,5 +95,5 @@ Use this procedure to work on the kernel itself, or to use changes that are not 
 3. Make projects with `--kernel-path`. Add `--embedded` to put the kernel in your program:
 
    ```sh
-   kernelctl new project github.com/acme/shop ~/src/shop --kernel-path "$PWD"
+   kernelctl new project github.com/gopcorn/examples/shop ~/src/shop --kernel-path "$PWD"
    ```

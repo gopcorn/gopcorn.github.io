@@ -14,7 +14,7 @@ POST /v1/orders/place  ->  kernel  ->  orders  --wallet.Debit-->  kernel  ->  wa
 **Before you start:**
 
 - Install `kernelctl` v0.1.1 or later. This guide uses scopes and the sign-in config. See the [Quick start](/getting-started/).
-- Make a project. This guide uses the module name `github.com/acme/shop`.
+- Make a project. This guide uses the module name `github.com/gopcorn/examples/shop`.
 - Make sure that `openssl` and `shasum` are available. On Linux, you can use `sha256sum` in place of `shasum -a 256`.
 
 ## Step 1: Make the two features
@@ -72,7 +72,7 @@ Replace the contents of `features/wallet/wallet.go`:
 package wallet
 
 import (
-	"github.com/acme/shop/api"
+	"github.com/gopcorn/examples/shop/api"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -172,7 +172,7 @@ package wallet
 import (
 	"context"
 
-	"github.com/acme/shop/api"
+	"github.com/gopcorn/examples/shop/api"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -276,7 +276,7 @@ Replace the contents of `features/orders/orders.go`:
 package orders
 
 import (
-	"github.com/acme/shop/api"
+	"github.com/gopcorn/examples/shop/api"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -302,7 +302,7 @@ package orders
 import (
 	"context"
 
-	"github.com/acme/shop/api"
+	"github.com/gopcorn/examples/shop/api"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -354,8 +354,8 @@ The kernel does these checks for you:
    	"testing"
    	"time"
 
-   	"github.com/acme/shop/features/orders"
-   	"github.com/acme/shop/features/wallet"
+   	"github.com/gopcorn/examples/shop/features/orders"
+   	"github.com/gopcorn/examples/shop/features/wallet"
    	"github.com/gopcorn/kernel/kernel"
    	"github.com/gopcorn/kernel/sdk"
    )

@@ -42,7 +42,7 @@ The features process has no database passwords and no broker addresses. It asks 
    rm features/notifier/notifier_test.go features/wallet/wallet_test.go
    ```
 
-2. Make the files. Each feature has the layout of [Guide 1](/guides/one-feature/): a file for the feature, `model.go` for the types and the code that its operations share, and one file for each operation. The imports use the path `github.com/acme/shop/features/...`.
+2. Make the files. Each feature has the layout of [Guide 1](/guides/one-feature/): a file for the feature, `model.go` for the types and the code that its operations share, and one file for each operation. The imports use the path `github.com/gopcorn/examples/shop/features/...`.
 
 The wallet has `wallet.go`, `model.go`, `credit.go` and `debit.go`. `credit` and `debit` both read a balance, so `model.go` has `loadBalance`. `DebitReq` and `DebitResp` start with a capital letter, because `orders` uses them as the contract of the call.
 
@@ -236,7 +236,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/acme/shop/features/wallet"
+	"github.com/gopcorn/examples/shop/features/wallet"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -329,7 +329,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/acme/shop/features/orders"
+	"github.com/gopcorn/examples/shop/features/orders"
 	"github.com/gopcorn/kernel/sdk"
 )
 
@@ -360,9 +360,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/acme/shop/features/notifier"
-	"github.com/acme/shop/features/orders"
-	"github.com/acme/shop/features/wallet"
+	"github.com/gopcorn/examples/shop/features/notifier"
+	"github.com/gopcorn/examples/shop/features/orders"
+	"github.com/gopcorn/examples/shop/features/wallet"
 	"github.com/gopcorn/kernel/client"
 )
 
