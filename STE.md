@@ -74,8 +74,8 @@ Do not use another word for the same thing.
 | `kernelctl` | The command-line program that makes projects and controls a kernel. |
 | feature | A Go package with operations. The kernel can switch a feature on or off. |
 | operation | One call that a feature accepts. It has a name and an access level. |
-| access level | The sign-in rule of an operation: `Public`, `Authenticated` or `Scoped`. |
-| scope | A permission string that a caller needs for a scoped operation. |
+| access level | The sign-in rule of an operation: `Public`, `User`, `Admin` or `Internal`. |
+| scope | A permission string that an operation can require. An operation with `Requires` needs it. |
 | tenant | One customer or group of users. A feature can be on or off for one tenant. |
 | admin token | The secret that gives access to the admin API. |
 | admin API | The HTTP routes under `/admin`. They control a running kernel. |
