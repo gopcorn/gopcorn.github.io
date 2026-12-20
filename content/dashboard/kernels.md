@@ -7,10 +7,10 @@ type: docs
 ## What each kernel needs
 
 1. **Version 1.7.0 or later.**
-2. **An admin token for the dashboard**, with a name of its own (it shows in the audit log) and these
+2. **An admin token for the dashboard.** Give it a name of its own, which shows in the audit log. It needs these
    scopes: `read`, `metrics` and `actor:assert`. Add the scopes of the actions that you want people to
-   take: `flags:write`, `policy:write`, `events:write`, `workflows:read`, `workflows:write`, `runners:read`,
-   `limits:write`, `tokens:read`, `tokens:write`, `keys:read`, `keys:write`. Or use `*`.
+   take. These are `flags:write`, `policy:write`, `events:write`, `workflows:read`, `workflows:write`, `runners:read`,
+   `limits:write`, `tokens:read`, `tokens:write`, `keys:read` and `keys:write`. Or use `*`.
 
    ```json
    [{"name": "dashboard", "token": "<a long random value>",
@@ -18,7 +18,7 @@ type: docs
    ```
 
    `actor:assert` lets the dashboard send `X-Admin-Actor: <person>` with a change. The kernel then writes
-   the person as `on_behalf_of` in its audit log. Without the scope the header is ignored, and the
+   the person as `on_behalf_of` in its audit log. Without the scope, the kernel ignores the header, and the
    audit log shows only the dashboard.
 3. **The admin API on its own address, with TLS and a client certificate**:
 
@@ -48,7 +48,7 @@ kernels:
 ```
 
 A kernel that sets no `ca_file` or client certificate uses `DASHBOARD_KERNEL_CA`, `DASHBOARD_CLIENT_CERT` and
-`DASHBOARD_CLIENT_KEY`, which is easier when all kernels share a CA. A short list can also be written as
+`DASHBOARD_CLIENT_KEY`, which is easier when all kernels share a CA. For a short list, you can also write
 `DASHBOARD_KERNELS=eu-1=https://10.0.1.11:8443,eu-2=...` with the tokens in
 `DASHBOARD_KERNEL_TOKEN_EU_1` (or `..._FILE`).
 
@@ -66,12 +66,12 @@ Each connection to a kernel has three protections:
   The dashboard reads the certificate again at each connection, so a renewed certificate works without a restart.
 - **The dashboard shows an admin token** that has only the scopes that you gave it.
 
-The tokens are stored encrypted in the database (AES-256-GCM, each bound to the name of its kernel).
+The dashboard stores the tokens encrypted in the database (AES-256-GCM, each bound to the name of its kernel).
 The address of a kernel must start with `https://`, except when you set `insecure_plain_http: true` for a
 kernel in development.
 
 ## Check it
 
-Open the Fleet page. A kernel that does not connect shows the reason: a wrong token or scope
-("the kernel answered 403 to the stream"), a certificate that does not match, or an address that is not
-reachable. The dashboard tries again every few seconds.
+Open the Fleet page. A kernel that does not connect shows the reason. Common reasons are a wrong token or scope
+("the kernel answered 403 to the stream") and a certificate that does not match. Another reason is an address that the dashboard cannot
+reach. The dashboard tries again every few seconds.
