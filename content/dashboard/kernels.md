@@ -4,6 +4,9 @@ weight: 2
 type: docs
 ---
 
+For a step-by-step guide, use [Connect a kernel on your computer](/dashboard/connect-local/) or
+[Connect a kernel in production](/dashboard/connect-production/). This page is the reference.
+
 ## What each kernel needs
 
 1. **Version 1.7.0 or later.**
