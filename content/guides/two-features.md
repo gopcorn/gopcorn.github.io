@@ -60,7 +60,7 @@ type Wallet interface {
 
 The wallet does two things:
 
-- It provides the `api.Wallet` service to other features (`Provide`).
+- It gives the `api.Wallet` service to other features (`Provide`).
 - It has two HTTP operations (`Init`). Staff use `credit` to add money. A user uses `balance` to read their balance.
 
 The wallet has six files. The layout is the same as in [Guide 1](/guides/one-feature/): `wallet.go` for the feature, `model.go` for the types, and one file for each operation. The service has two more: `store.go` holds the code that reads and writes the balances, and `guarded.go` holds the wrapper that checks the on/off switch. `Balance`, `Debit` and `credit` all read a balance, so `store.go` has one function for that, `load`.
@@ -337,7 +337,7 @@ func placeOp(wallet api.Wallet) sdk.Op {
 
 The kernel does these checks for you:
 
-- If `orders` requires a wallet and no feature provides one, `Start` fails. You find the problem when the server starts, not on the first order.
+- If `orders` requires a wallet and no feature gives one, `Start` fails. You find the problem when the server starts, not on the first order.
 - If two features require each other, `Start` fails.
 - If you switch the wallet off, `place` returns the error from the gate. If you switch orders off, the wallet is not affected.
 - An error from the wallet, for example `409 insufficient_funds`, goes back to the caller of `place` with its status.

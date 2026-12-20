@@ -17,7 +17,7 @@ In this guide, you make one feature, `counter`. It counts hits for each name. It
    kernelctl new feature counter
    ```
 
-2. Make the feature in three files. A feature that has one operation is small, but a feature grows. If you start with one file for the feature, one for the code that its operations share and one for each operation, a new operation is a new file, and no file gets long. All the files are in the package `counter`, so each file sees the names in the others.
+2. Make the feature in three files. A feature that has one operation is small, but a feature grows. Start with one file for the feature, one for the code that its operations share and one for each operation. Then a new operation is a new file, and no file gets long. All the files are in the package `counter`. Each file sees the names in the others.
 
    | File | What it holds |
    | --- | --- |
