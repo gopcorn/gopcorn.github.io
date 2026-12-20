@@ -42,7 +42,7 @@ The features process has no database passwords and no broker addresses. It asks 
    rm features/notifier/notifier_test.go features/wallet/wallet_test.go
    ```
 
-2. Make the files. Each feature has the layout of [Guide 1](/guides/one-feature/): a file for the feature, `model.go` for the types and the code that its operations share, and one file for each operation. The imports use the path `github.com/gopcorn/examples/shop/features/...`.
+2. Make the files. Each feature has the layout of [Guide 1](/guides/one-feature/). It has a file for the feature. It has `model.go` for the types and the code that its operations share. It has one file for each operation. The imports use the path `github.com/gopcorn/examples/shop/features/...`.
 
 The wallet has `wallet.go`, `model.go`, `credit.go` and `debit.go`. `credit` and `debit` both read a balance, so `model.go` has `loadBalance`. `DebitReq` and `DebitResp` start with a capital letter, because `orders` uses them as the contract of the call.
 
@@ -440,7 +440,7 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 
 | Situation | What happens |
 | --- | --- |
-| The wallet is switched off | `place` fails with `503 feature_disabled` from the wallet. Nothing is saved. |
+| The wallet is off | `place` fails with `503 feature_disabled` from the wallet. `place` saves nothing. |
 | The wallet fails again and again | Its circuit opens (`503 circuit_open`), so orders stops its wait for the wallet. The circuit closes after the cooldown. |
 | Kafka is down when an order arrives | The event waits in the Postgres outbox. It goes out when Kafka is available again. Without Postgres the kernel does not start with a broker, unless you set `KERNEL_EVENTS=at-most-once`. |
 | `notifier` gets the same event two times | Delivery is at least once. Its handler writes a key from the order ID, so a second run changes nothing. |
