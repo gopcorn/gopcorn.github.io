@@ -5,7 +5,7 @@ type: docs
 ---
 
 
-This procedure takes approximately five minutes. It makes a project with one feature and runs it. The project uses the default layout: your features run in their own process, next to the ready-made kernel.
+This procedure takes about five minutes. It makes a project with one feature and runs it. The project uses the default layout. Your features run in their own process, next to the ready-made kernel.
 
 1. Install the two programs:
 
@@ -35,7 +35,13 @@ This procedure takes approximately five minutes. It makes a project with one fea
    kernelctl dev
    ```
 
-   The command builds `cmd/features`, starts `kernel` and starts your features process. It stops both when you press Ctrl-C. While it runs, it watches your `.go` and `.yaml` files, and your `go.mod`. When one changes, it builds `cmd/features` again and restarts only the features process. The kernel keeps running, so a new operation or a new feature is available a moment later. If the build fails, the old features keep running and the error shows in the terminal. To turn this off, use `kernelctl dev --no-watch`. A change to `kernel.env` still needs a restart of `kernelctl dev`. In development, the admin token is `change-me-please-0123`. The settings of the kernel come from `kernel.env`, if the file exists. See `kernel.env.example`.
+   The command builds `cmd/features`, starts `kernel` and starts your features process. It stops both when you press Ctrl-C.
+
+   While it runs, the command watches your `.go` and `.yaml` files, and your `go.mod`. When one changes, it builds `cmd/features` again and restarts only the features process. The kernel keeps running. A new operation or a new feature is available a moment later. If the build fails, the old features keep running and the error shows in the terminal.
+
+   To turn the watch off, use `kernelctl dev --no-watch`. A change to `kernel.env` needs a restart of `kernelctl dev`.
+
+   In development, the admin token is `change-me-please-0123`. The settings of the kernel come from `kernel.env`, if the file exists. See `kernel.env.example`.
 
 5. In a second terminal, call the two features:
 
