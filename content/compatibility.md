@@ -27,7 +27,7 @@ For each pull request, CI runs these checks against the newest released version:
 
 - `apidiff` on `sdk`, `client` and `kernel` (`scripts/apicheck.sh`).
 - `buf breaking` on `proto`.
-- `scripts/compat.sh`: a small features process runs against the kernel of the pull request and the newest released kernel, with the client of the pull request and the newest released client. A combination that must not work is listed in `scripts/compat/known.txt`.
+- `scripts/compat.sh`: a small features process runs against the kernel of the pull request and the newest released kernel. It uses the client of the pull request and the newest released client. `scripts/compat/known.txt` lists a combination that must not work.
 
 A change that breaks something on purpose carries the label `breaking`. From 1.0.0, such a change is only for a major release.
 
@@ -46,8 +46,8 @@ Newer capabilities need the newer side on both ends:
 | Capability | Needs |
 | --- | --- |
 | Runners in the kernel's process | `sdk`, `kernel` |
-| Runners in a features process | `sdk`, `client`; the state shows in the kernel only with a kernel that has `ReportRunners` (an older kernel answers Unimplemented, and the client stops reporting and logs it) |
-| Workflows | `sdk`, `kernel`, `adapters` (Temporal); a features process also `client` and `proto`. A kernel that does not list `workflows` in the hello reply is treated as having no engine |
+| Runners in a features process | `sdk`, `client`. The state shows in the kernel only with a kernel that has `ReportRunners`. An older kernel answers Unimplemented, and the client stops reporting and logs it |
+| Workflows | `sdk`, `kernel`, `adapters` (Temporal). A features process also needs `client` and `proto`. If a kernel does not list `workflows` in the hello reply, the features process treats it as a kernel with no engine |
 | Features that read their own config (`Host.Config`) | `sdk`, `kernel`, `client` |
 
 ## Deprecation

@@ -20,8 +20,7 @@ later**. Before v1.7.0 the kernel served a dashboard of its own at `/admin/ui`. 
 | History of the numbers: 1 second detail for an hour, 1 minute detail for 30 days | History |
 | What people did in the dashboard | Audit |
 
-A change (a feature on or off, a rollout, an operation, the log level, a revoked token) goes to the
-kernels that you tick, at the same moment. You see the answer of each kernel. Each kernel writes your
+A change goes to the kernels that you tick, at the same moment. A change is, for example, a feature on or off, a rollout, an operation, the log level or a revoked token. You see the answer of each kernel. Each kernel writes your
 name in its own audit log.
 
 | Page | What it tells |
@@ -42,9 +41,9 @@ name in its own audit log.
                 kernel A         kernel B   ...   (admin address)
 ```
 
-- Each kernel keeps a stream open to the dashboard (`GET /admin/stream`) and sends the totals of each
-  feature once a second, and each audit event and failed call as it happens.
-- The dashboard renders HTML on the server and sends it to the browser over a second stream, so the
+- Each kernel keeps a stream open to the dashboard (`GET /admin/stream`). It sends the totals of each
+  feature once a second. It also sends each audit event and each failed call as it happens.
+- The dashboard renders HTML on the server and sends it to the browser over a second stream. So the
   pages change without a reload and without a framework in the browser.
 - Users, sessions, passkeys, the kernel registry (with the tokens encrypted), the dashboard's audit
   log, silences and the history are in the dashboard's own PostgreSQL database.

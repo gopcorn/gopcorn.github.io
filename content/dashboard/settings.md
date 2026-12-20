@@ -27,19 +27,20 @@ way to use Docker and Kubernetes secrets.
 ## Live updates
 
 The fleet, kernel, features, failed calls and kernel audit pages are live. Each kernel sends its totals every
-second, and the dashboard turns them into rates and sends the new HTML to the browser. The pages of the
-admin data (events, storage, tokens and so on) and the alerts refresh every 5 seconds, because the kernel
-does not push those. If a kernel stops sending for more than 5 seconds the page shows it as `stale`, and
-`down` when the connection is gone. The dashboard reconnects with a pause that grows to 30 seconds.
+second. The dashboard turns them into rates and sends the new HTML to the browser. The pages of the
+admin data (events, storage, tokens and so on) and the alerts refresh every 5 seconds. The kernel
+does not push this data.
+
+If a kernel stops sending for more than 5 seconds, the page shows it as `stale`. The page shows `down` when the connection is gone. The dashboard reconnects with a pause that grows to 30 seconds.
 
 A browser stream ends with the session. When a kernel shuts down it sends a last snapshot with
 `draining` and closes the stream.
 
 ## History
 
-The dashboard writes the rates of each feature of each kernel once a second, keeps one hour of them, and
+The dashboard writes the rates of each feature of each kernel once a second. It keeps one hour of them, and
 rolls them up into one-minute means that it keeps for 30 days. It stores calls, 4xx and 5xx a second and requests in
-flight. It does not store latencies, request bodies or error text. For long, detailed history use
+flight. It does not store latencies, request bodies or error text. For long, detailed history, use
 Prometheus (see [Metrics](/operate/metrics/)). If the database is slow, the dashboard drops samples before it
 slows down the pages.
 
@@ -49,6 +50,6 @@ slows down the pages.
 - A kernel keeps 200 failed calls and 1,000 audit events in memory. The dashboard shows what arrived while
   it was connected.
 - A **silence** hides an alert warning in the dashboard only. The kernel still fires the alert and calls its webhook.
-- A change that goes to several kernels is not a transaction. Some can succeed and some fail. The answer of
-  each kernel is shown, and a kernel that failed was not changed.
+- A change that goes to several kernels is not a transaction. Some can succeed and some fail. The dashboard shows the answer of
+  each kernel. A kernel that failed did not change.
 - The dashboard's token is as strong as the scopes that you gave it. Give it only what people need to do.

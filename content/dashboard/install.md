@@ -32,7 +32,7 @@ The dashboard is one static binary, `dashboard`, and a container image (`ghcr.io
 4. **The address people open** (`DASHBOARD_ORIGIN`), for example `https://dashboard.example.com`. Passkeys
    belong to this host name.
 5. **The first admin password** (`DASHBOARD_ADMIN_PASSWORD` or a file in `DASHBOARD_ADMIN_PASSWORD_FILE`). It
-   is used once, when the database has no users, and it must be changed at the first sign in.
+   works once, when the database has no users. You must change it at the first sign in.
 6. **The kernels** (`DASHBOARD_KERNELS_FILE`). See [Connect kernels](/dashboard/kernels/).
 
 ```sh
