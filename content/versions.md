@@ -60,7 +60,7 @@ Its version is the version of the `kernel` module that it was built with. A bina
 | `sdk.StatusError`, `sdk.StatusCode`, and an empty code in `sdk.Err` or `sdk.Fail` that is filled in from the status | `sdk` v1.3.0 or later |
 | `kernelctl dev` restarts the features process when your code changes (`--no-watch` turns it off) | `kernelctl` v1.3.0 or later |
 | `sdk.InSQL`; a feature with SQL migrations on the in-memory storage stops the kernel at startup | `sdk` v1.4.0 and `kernel` v1.4.0, or later |
-| The [dashboard](/dashboard/) as a separate service: `GET /admin/stream`, the scope `actor:assert` and `on_behalf_of` in the audit log. The kernel no longer serves `/admin/ui` (see [Upgrade to 2.0](/upgrade-2/)) | `kernel` v2.0.0 or later |
+| The [dashboard](/dashboard/) as a separate service: `GET /admin/stream`, the scope `actor:assert` and `on_behalf_of` in the audit log. The kernel no longer serves `/admin/ui` (see [Upgrade to 1.7](/upgrade-1-7/)) | `kernel` v1.7.0 or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 

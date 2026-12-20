@@ -6,9 +6,9 @@ type: docs
 
 The dashboard is a web page that shows every kernel of your service in one place, live, and lets people
 change them. It is a separate Go service in its own repository,
-[github.com/gopcorn/dashboard](https://github.com/gopcorn/dashboard). It needs kernel **v2.0.0 or
-later**. Before v2.0.0 the kernel served a dashboard of its own at `/admin/ui`. That page is gone: see
-[Upgrade to 2.0](/upgrade-2/).
+[github.com/gopcorn/dashboard](https://github.com/gopcorn/dashboard). It needs kernel **v1.7.0 or
+later**. Before v1.7.0 the kernel served a dashboard of its own at `/admin/ui`. That page is gone: see
+[Upgrade to 1.7](/upgrade-1-7/).
 
 | What you see | Where |
 | --- | --- |

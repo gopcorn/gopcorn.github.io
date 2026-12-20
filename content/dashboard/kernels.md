@@ -6,7 +6,7 @@ type: docs
 
 ## What each kernel needs
 
-1. **Version 2.0.0 or later.**
+1. **Version 1.7.0 or later.**
 2. **An admin token for the dashboard**, with a name of its own (it shows in the audit log) and these
    scopes: `read`, `metrics` and `actor:assert`. Add the scopes of the actions that you want people to
    take: `flags:write`, `policy:write`, `events:write`, `workflows:read`, `workflows:write`, `runners:read`,
