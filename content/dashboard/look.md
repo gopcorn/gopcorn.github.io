@@ -12,8 +12,8 @@ The rail is on the left of every page. It has four groups. Each item has an icon
 
 | Group | Items |
 | --- | --- |
-| Monitor | Fleet, Features, Failures, Alerts, History |
-| Run | Version and config, Calls, Events, Storage, Workflows, Runners, Processes, Catalog |
+| Monitor | Fleet, Features, Failures, Alerts, History, Metrics |
+| Run | Version and config, Operations, Calls, Events, Storage, Workflows, Runners, Processes, Catalog |
 | Control | Actions, Policy, Limits, Log level, Tokens, API keys, Security |
 | Record | Audit, Kernel audit, Live kernel audit, Users |
 
