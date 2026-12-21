@@ -25,6 +25,7 @@ name in its own audit log.
 
 | Page | What it tells |
 | --- | --- |
+| [Run the kernel and the dashboard](/dashboard/run-guide/) | Step by step, on your computer and in production, with every value and file |
 | [Install](/dashboard/install/) | Run it with Docker, and what it needs |
 | [Connect a kernel on your computer](/dashboard/connect-local/) | Plain HTTP and the development token, for a trial |
 | [Connect a kernel in production](/dashboard/connect-production/) | HTTPS, certificates, a client certificate and a scoped token |
