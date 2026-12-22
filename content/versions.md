@@ -33,13 +33,11 @@ To get the newest release at a later time, use `@latest` in place of the version
 
 ## The ready-made kernel
 
-The ready-made `kernel` program (`cmd/kernel`) is not a module that you import. You install it, and you set it with environment variables:
+The ready-made `kernel` program (`cmd/kernel`) is not a module that you import. You install it, and you set it with environment variables.
 
-```sh
-go install github.com/gopcorn/kernel/cmd/kernel@latest
-```
+Download the release file for Linux, or build the program from a checkout. See [Install the kernel program](/getting-started/#install-the-kernel-program).
 
-Its version is the version of the `kernel` module that it was built with. A binary that you install with `go install` shows `dev` for `kernel -version`. The release binaries for Linux show their version number. See [Run the two programs yourself](/reference/separate-process/).
+Its version is the version of the `kernel` module that it was built with. A binary that you build yourself shows `dev` for `kernel -version`. The release binaries for Linux show their version number. See [Run the two programs yourself](/reference/separate-process/).
 
 ## Minimum versions
 

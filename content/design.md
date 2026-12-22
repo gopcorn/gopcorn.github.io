@@ -44,7 +44,7 @@ type: docs
 - **`KERNEL_ENV=production` is opt-in.** If the safe settings were the default, every existing deployment would break. The 1.0 compatibility policy does not allow this before a major release.
 
   With the setting, the binary refuses an unsafe setup and lists all the problems at once. Without it, nothing changes. The kernel refuses an unknown value. So a typo cannot switch the checks off.
-- **`KERNEL_ADMIN_TOKEN` is deprecated in favor of `KERNEL_ADMIN_TOKENS_FILE`.** It has every scope and never expires. So the kernel warns when you set it. The kernel refuses a value shorter than 16 characters, which is the minimum for tokens in the file. Production mode refuses it. The next major release removes it.
+- **The ready-made kernel does not read `KERNEL_ADMIN_TOKEN`.** One token with every scope and no expiry is not safe. The kernel reads its admin tokens from `KERNEL_ADMIN_TOKENS_FILE`. Each token in the file has scopes and can expire. The kernel refuses to start when `KERNEL_ADMIN_TOKEN` is set, so a forgotten variable cannot go unseen.
 - **The kernel makes the socket file with mode 0600 from the first moment.** It sets the umask only for the `Listen` call. A chmod after `Listen` left a short time with the mode of the umask.
 
   After the kernel has started, a hello for a running feature replaces the feature in two cases only. In the first case, the new process reports the features socket of the owner (a redeploy). In the second case, the kernel cannot reach the owner. So the socket secret is the protection against a stranger who knows the path.

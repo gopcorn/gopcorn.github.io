@@ -11,7 +11,7 @@ Set `KERNEL_ENV=production` when the settings below are in place. The kernel the
 
 - TLS.
 - A separate admin address.
-- No `KERNEL_ADMIN_TOKEN`.
+- Admin tokens in `KERNEL_ADMIN_TOKENS_FILE`.
 - A secret on the socket, when you use a socket.
 - No `KERNEL_MARIADB_SQL=shared`.
 - A storage: `DATABASE_URL`, `MARIADB_DSN`, `SQLITE_DIR` or `MONGODB_URI`. To run on memory on purpose, set `KERNEL_STORAGE=memory`.
@@ -29,7 +29,7 @@ We checked every setting here against a scratch kernel with a test CA. See
 | --- | --- | --- |
 | 1 | `KERNEL_ADMIN_ADDR` on a private interface | Without it the admin API and `/metrics` share the public listener. With it, the public port answers 404 for admin routes. |
 | 2 | `KERNEL_TLS_CERT`, `KERNEL_TLS_KEY`, `KERNEL_TLS_CLIENT_CA` | Without TLS, tokens cross the network in clear text. A client CA makes the admin port refuse any connection without a certificate that the CA signed. The client CA needs `KERNEL_ADMIN_ADDR`. |
-| 3 | `KERNEL_ADMIN_TOKENS_FILE`, and no `KERNEL_ADMIN_TOKEN` | `KERNEL_ADMIN_TOKEN` is one token with every scope and no expiry. It is deprecated. The kernel logs a warning when you set it. It refuses a value shorter than 16 characters, as it does for the tokens in the file. The file holds one token for each person or tool, with scopes and an expiry. |
+| 3 | `KERNEL_ADMIN_TOKENS_FILE` | The file holds one token for each person or tool, with scopes and an expiry. The kernel refuses a token shorter than 16 characters. The kernel does not read `KERNEL_ADMIN_TOKEN`, and it refuses to start when you set it. See [Admin tokens file](/operate/admin-api/#admin-tokens-file). |
 | 4 | `KERNEL_SOCKET_TOKEN_FILE`, `KERNEL_SOCKET_UIDS`, and a socket in a 0700 directory | With no secret, any process of an allowed user can say hello, and the kernel refuses a hello for a feature that another process owns. After the kernel has started, there are two exceptions. One is a redeploy, where the new process reports the same features socket as the owner. The other is an owner that the kernel cannot reach. The secret stops a stranger from using them. The kernel makes the socket file with mode 0600 from the start. |
 | 5 | `KERNEL_RATE_LIMIT`, `KERNEL_RATE_LIMIT_OPS`, `KERNEL_MAX_IN_FLIGHT`, and `KERNEL_RATE_LIMIT_SCOPE=shared` with several instances | All three are off by default. Shared scope needs `REDIS_URL` or `VALKEY_URL`. Production mode logs a warning when the rate limit is counted for one process only. With a load balancer see [Run more than one instance](/operate/instances/), which also covers `KERNEL_TRUSTED_PROXIES`. |
 | 6 | `KERNEL_AUDIT_LOG`, and `KERNEL_MARIADB_SQL` not `shared` | The audit file records every failed admin sign-in and every admin change. `shared` lets features read each other's tables. |
@@ -133,8 +133,8 @@ Not covered: rate limiting across several instances.
 
 We checked `KERNEL_ENV=production` by starting the built binary. With
 nothing set, it lists the TLS and admin-address problems. With TLS and an admin
-address, but with the old token and a socket without a secret, it lists those two. A
-fully safe setup starts. A short `KERNEL_ADMIN_TOKEN` stops startup with or
+address, but with a socket without a secret, it lists that problem. A
+fully safe setup starts. A set `KERNEL_ADMIN_TOKEN` stops startup with or
 without production mode.
 
 With the config sections, production mode also refuses, and lists with the other problems:

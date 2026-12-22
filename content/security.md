@@ -26,7 +26,6 @@ When the steps below are in place, set `KERNEL_ENV=production`. The kernel then 
 
 - TLS is off.
 - The admin API shares the public port.
-- `KERNEL_ADMIN_TOKEN` is set.
 - A socket has no secret (`KERNEL_SOCKET_TOKEN_FILE`).
 - `KERNEL_MARIADB_SQL=shared` is set.
 
@@ -80,7 +79,7 @@ The kernel lists every problem at once. Without this setting, nothing changes. T
 
 3. **Give each person their own scoped admin token.** Use `KERNEL_ADMIN_TOKENS_FILE` with one token for each person or tool. Give each token only the scopes that it needs. Make each token with `openssl rand -hex 32`.
 
-   Do not use `KERNEL_ADMIN_TOKEN` in production. It has all scopes and no expiry. It is deprecated. The kernel logs a warning when you set it, and it refuses a value shorter than 16 characters. The next major version will remove it. The development value `change-me-please-0123` that `kernelctl dev` uses is public.
+   The kernel does not read `KERNEL_ADMIN_TOKEN`. It refuses to start when you set it. The development token `change-me-please-0123` that `kernelctl dev` uses is public. See [Admin tokens file](/operate/admin-api/#admin-tokens-file).
 
    The kernel reads the tokens file at startup. To add or remove a token, restart the kernel.
 
@@ -111,7 +110,7 @@ The kernel lists every problem at once. Without this setting, nothing changes. T
 
 7. **Keep secrets out of the code and the features process.** Give the kernel its secrets from your secret manager as environment variables. Do not commit `kernel.env`. The features process does not need `DATABASE_URL`, `REDIS_URL`, broker addresses or guard secrets. Do not give them to it.
 
-   Settings that hold a secret (`DATABASE_URL`, `REDIS_URL`, `KERNEL_ADMIN_TOKEN` and others) can come from a file. Set `NAME_FILE` in place of `NAME`. The secret of a guard can also come from `NAME_FILE`, and `SIGHUP` reads it again without a restart. To change a guard secret without downtime, use `NAME_PREVIOUS`. See [Guards](/reference/guards/).
+   Settings that hold a secret (`DATABASE_URL`, `REDIS_URL` and others) can come from a file. Set `NAME_FILE` in place of `NAME`. The secret of a guard can also come from `NAME_FILE`, and `SIGHUP` reads it again without a restart. To change a guard secret without downtime, use `NAME_PREVIOUS`. See [Guards](/reference/guards/).
 
 8. **Choose strong sign-in.** Use a `jwt` provider with RS256 or ES256 and your identity provider in place of a shared HS256 secret. Make API keys with `openssl rand -hex 24` or longer. Use `trusted_header` only if no client can reach the kernel without the gateway. Use a policy file to make sensitive operations stricter without a release. See [Sign-in](/reference/sign-in/).
 

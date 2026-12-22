@@ -101,7 +101,7 @@ Chapter 12 lists every flag and environment variable of the `kernel` binary. The
 
 | Setting | Chapter |
 | --- | --- |
-| `KERNEL_ADMIN_TOKEN`, `KERNEL_ADMIN_TOKENS_FILE` | 1, 10 |
+| `KERNEL_ADMIN_TOKENS_FILE` | 1, 10 |
 | `KERNEL_ENV` (`development` or `production`) | 11, 12 |
 | `KERNEL_AUTH_CONFIG` | 4 |
 | `DATABASE_URL`, `MARIADB_DSN`, `SQLITE_DIR`, `MONGODB_URI` | 5 |
@@ -151,7 +151,7 @@ kernelctl new feature|workflow ...          add a feature, or a workflow to a fe
 kernelctl version
 ```
 
-`kernelctl features`, `ops`, `policy`, `runners` and `workflows` read `KERNEL_ADMIN_TOKEN` and `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
+`kernelctl features`, `ops`, `policy`, `runners` and `workflows` send the token in `KERNEL_ADMIN_TOKEN` to the kernel at `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
 
 ## Config, runners and workflows
 

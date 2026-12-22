@@ -57,7 +57,83 @@ Other routes of the kernel:
 | `GET /healthz` | Anybody | The process is alive (also on the admin address) |
 | `GET /readyz` | Anybody | The kernel is ready: storage, cache, broker, runners and workflows are fine |
 
-`kernelctl` has a command for some of these routes: `kernelctl features`, `op`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNEL_ADMIN_TOKEN` from the environment. Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
+`kernelctl` has a command for some of these routes: `kernelctl features`, `op`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNEL_ADMIN_TOKEN` from the environment.
+
+`KERNEL_ADMIN_TOKEN` is the token that `kernelctl` sends. Set it to one token from the [tokens file](#admin-tokens-file). The kernel itself does not read this variable. Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
+
+## Admin tokens file
+
+The kernel reads its admin tokens from a JSON file. The file has one entry for each person or tool. Each token has scopes and can have an expiry date.
+
+The kernel does not read `KERNEL_ADMIN_TOKEN`. It refuses to start when you set it. Without `KERNEL_ADMIN_TOKENS_FILE`, the admin API refuses every call.
+
+### Set the file
+
+1. Make the file `admin-tokens.json`. Use the example below. Make each token with `openssl rand -hex 32`.
+2. Let only the user of the kernel read the file:
+
+   ```sh
+   chmod 600 admin-tokens.json
+   ```
+
+3. Set `KERNEL_ADMIN_TOKENS_FILE` to the path of the file. Set it in the environment or in `kernel.env`:
+
+   ```sh
+   export KERNEL_ADMIN_TOKENS_FILE=/etc/kernel/admin-tokens.json
+   ```
+
+4. Start the kernel. The kernel reads the file at start. To add, change or remove a token, edit the file and restart the kernel.
+5. Check a token:
+
+   ```sh
+   curl -H "Authorization: Bearer $TOKEN" localhost:8080/admin/whoami
+   # {"name":"ops-read","scopes":["read","metrics"]}
+   ```
+
+In Docker, mount the file read-only and set the variable to the path in the container. See [Run in Docker](/getting-started/#run-in-docker).
+
+> **WARNING:** The file contains the tokens. Do not commit it. Add it to `.gitignore`.
+
+### The example file
+
+The file is a JSON list. This example is `deploy/admin-tokens.example.json` in the kernel repository. Copy it and replace each token:
+
+```json
+[
+  {
+    "name": "ops-read",
+    "token": "REPLACE-WITH-A-RANDOM-VALUE-OF-32-OR-MORE-CHARACTERS",
+    "scopes": ["read", "metrics"],
+    "expires": "2027-03-01"
+  },
+  {
+    "name": "release-flags",
+    "token": "REPLACE-WITH-ANOTHER-RANDOM-VALUE-OF-32-OR-MORE-CHARACTERS",
+    "scopes": ["read", "flags:write"],
+    "expires": "2027-03-01"
+  }
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The name of the token. It must be unique. The audit log shows the name and never the token. |
+| `token` | The secret. It must have 16 characters or more. |
+| `scopes` | The scopes of the token. The list must have at least one scope. `*` is all scopes. |
+| `expires` | Optional. A date (`2027-03-01`, the end of that day in UTC) or a time (`2027-03-01T12:00:00Z`). Without it, the token does not expire. |
+
+The kernel refuses to start when an entry is not correct. The error names the entry. Chapter 10 lists the scopes.
+
+### Use a token with kernelctl
+
+`kernelctl` sends the token in `KERNEL_ADMIN_TOKEN`. Set it to one token from the file:
+
+```sh
+export KERNEL_ADMIN_TOKEN=<a token from the file>
+kernelctl features
+```
+
+`kernelctl dev` makes a temporary file when you set no `KERNEL_ADMIN_TOKENS_FILE`. The file has one token, `change-me-please-0123`, with all scopes. Everyone knows this token. Use it only on your own computer.
 
 ## Switch one operation
 
