@@ -33,6 +33,7 @@ log:
 | `KERNEL_LOG_FILE` | `file.path` (and output `file` when none is set) |
 | `KERNEL_LOG_FILE_MODE`, `KERNEL_LOG_MAX_SIZE_MB`, `KERNEL_LOG_MAX_AGE_DAYS`, `KERNEL_LOG_MAX_BACKUPS`, `KERNEL_LOG_COMPRESS` | `file.*` |
 | `KERNEL_LOG_ADD_SOURCE`, `KERNEL_LOG_REDACT` | `add_source`, `redact` (comma separated) |
+| `KERNEL_LOG_BUFFER` | The size of the log buffer in development (default 2000, `0` = off). Production ignores it. See [Read the log with the admin API](#read-the-log-with-the-admin-api) |
 | `KERNEL_AUDIT_LOG` | `audit_file` (mode 0600 unless `file.mode` is set) |
 
 Environment variables win over the file.
@@ -51,6 +52,90 @@ curl -XPUT -H "Authorization: Bearer $TOKEN" $ADMIN/admin/log-level -d '{"level"
 ```
 
 Needs the scope `log:write`. The kernel audits the change. `GET` shows the level.
+
+## Read the log with the admin API
+
+The route `GET /admin/logs` shows the newest log lines (kernel 1.8.0 and
+later). The token needs the scope `log:read`. The setting `KERNEL_ENV` selects
+where the lines come from:
+
+| `KERNEL_ENV` | Source of the lines | `source` in the answer |
+| --- | --- | --- |
+| Empty or `development` | A buffer in the memory of the kernel | `buffer` |
+| `production` | The end of the current log file | `file` |
+
+`kernelctl dev` sets `KERNEL_ENV=development` when it is not set. A value in
+the environment or in `kernel.env` wins.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" "$ADMIN/admin/logs?level=warn&q=timeout&limit=50"
+```
+
+| Query | Meaning |
+| --- | --- |
+| `level` | `debug`, `info`, `warn` or `error`. The route returns lines at this level or higher |
+| `q` | Text to find in the message or in an attribute value. Case does not matter |
+| `limit` | The maximum number of lines. The default is 200. The maximum is 500 |
+| `after` | The `cursor` of an earlier answer. The route returns only lines that are newer |
+
+The answer has these fields:
+
+- `source`: `buffer` or `file`.
+- `lines`: the lines, newest first. Each line has `seq`, `time`, `level`, `msg` and `attrs`. It has `request_id` and `trace_id` when they exist.
+- `cursor`: the position of the newest line. Send it as `after` in the next request to get only new lines.
+- `size`: in development, the capacity of the buffer. In production, the number of bytes that the kernel read.
+- `dropped`: in development, the number of lines that the kernel overwrote since start. In production, it is always 0.
+- `file_id`: in production only. The device and the inode of the log file, as `<device>:<inode>`. A new value tells you that the file rotated.
+
+### In development: the log buffer
+
+In development, the kernel keeps its newest log lines in memory.
+`KERNEL_LOG_BUFFER` sets the number of lines. The default is 2000. The value `0`
+turns the buffer off. Then the route answers 404. A negative number or a word
+stops the kernel at start.
+
+The buffer keeps only the lines that the log level lets through. The kernel
+masks the values before it stores them. A masked value shows as `***`.
+When the buffer is full, the kernel overwrites the oldest line. `seq` is a
+sequence number. `cursor` is the highest `seq`. It is 0 when the buffer is empty.
+
+### In production: the log file
+
+In production, the kernel keeps no buffer. `KERNEL_LOG_BUFFER` has no effect.
+The route reads the end of the current log file. The kernel writes a log file
+only when `output` is `file` or `both`. Use `both` to keep the lines on stdout
+for your platform:
+
+```sh
+KERNEL_ENV=production
+KERNEL_LOG_OUTPUT=both
+KERNEL_LOG_FILE=/var/log/kernel/kernel.log
+```
+
+These rules apply:
+
+- The path comes from the config only. A request cannot select a file.
+- The kernel opens the file read-only. It reads at most the last 1 MiB.
+- The kernel does not read rotated or compressed files.
+- The kernel keeps the result for 2 seconds. Requests in this time get the same lines.
+- The logger masked the values when it wrote the file. The kernel adds no masking.
+- `seq` is the byte offset where the line starts. `cursor` is the file size at the time of the read.
+- If the file is smaller than `after`, the file rotated. The route then returns the newest lines of the new file.
+
+With `format: json`, the kernel reads the names from `keys` and the time from
+`time_format`. Other fields go into `attrs`. A field in a group gets a dotted
+name, for example `http.status`. The kernel skips a line that is not complete
+and a line that is not JSON. With `format: text`, each line is the `msg` of one
+result, and `level` is empty. When you set `level` in the query, the route
+skips these lines. `q` finds text in them.
+
+The route answers 404 in these cases:
+
+| Case | Error |
+| --- | --- |
+| Production, output `stderr` or `stdout` | `the kernel writes no log file: set KERNEL_LOG_OUTPUT=both and KERNEL_LOG_FILE to read logs here` |
+| Production, the kernel cannot open or read the file | `the log file cannot be read` |
+| Development, `KERNEL_LOG_BUFFER=0` | `the log buffer is off (it runs only when KERNEL_ENV is empty or development)` |
 
 ## What is on each line
 

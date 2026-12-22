@@ -144,6 +144,9 @@ Features in different programs call each other with `CallJSON` or `h.Call`.
 | `-socket`, `KERNEL_SOCKET` | The Unix socket for a features process. |
 | `-expect`, `-wait` | How many features must connect, and how long to wait. The default for `-expect` is 0: the kernel waits for all features of the first features process. Use `-expect N` with more than one features process. |
 | `-version` | Shows the version, then stops. |
+| `KERNEL_ENV` | The mode of the kernel. Empty or `development` is the default. `production` refuses to start with a weak setup (chapter 11). The mode also selects the source of `GET /admin/logs`: a buffer in memory in development, the log file in production (kernel 1.8.0 and later). The kernel refuses any other value. |
+| `KERNEL_LOG_BUFFER` | The number of log lines that the kernel keeps in memory for `GET /admin/logs`. The default is 2000. `0` turns the buffer off. Production ignores it (kernel 1.8.0 and later). |
+| `KERNEL_LOG_OUTPUT`, `KERNEL_LOG_FILE` | Where the log goes: `stderr` (the default), `stdout`, `file` or `both`, and the path of the file. In production, `GET /admin/logs` needs `file` or `both`. See [Operate: Logs](/operate/logging/). |
 | `KERNEL_ADMIN_TOKEN` | The admin token with all scopes. |
 | `KERNEL_ADMIN_TOKENS_FILE` | A JSON file of admin tokens with scopes (chapter 10). |
 | `KERNEL_AUDIT_LOG` | Writes the audit events to this file, as JSON lines. |

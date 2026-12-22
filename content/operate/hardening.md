@@ -18,6 +18,8 @@ Set `KERNEL_ENV=production` when the settings below are in place. The kernel the
 
 The kernel lists every problem at once. Without the setting, nothing changes. The kernel refuses any value other than `production` or `development`. So a typo such as `prod` cannot switch the checks off.
 
+Production mode also changes the logs (kernel 1.8.0 and later). The kernel keeps no log lines in memory. `GET /admin/logs` reads the end of the log file. Set `KERNEL_LOG_OUTPUT=both` and `KERNEL_LOG_FILE` to use it. See [Logs](/operate/logging/#read-the-log-with-the-admin-api).
+
 We checked every setting here against a scratch kernel with a test CA. See
 "How it was verified" at the end.
 

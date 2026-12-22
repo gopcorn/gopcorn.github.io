@@ -40,6 +40,7 @@ A tool that acts for many people, such as the [dashboard](/dashboard/), can say 
 | `PUT /admin/limits` | `limits:write` | Change the rate limits while the kernel runs |
 | `GET /admin/log-level` | `read` | The log level |
 | `PUT /admin/log-level` | `log:write` | Change the log level while the kernel runs |
+| `GET /admin/logs` | `log:read` | The newest log lines, newest first (kernel 1.8.0 and later). In development they come from a buffer in memory. In production they come from the end of the log file. The field `source` tells which. Filters: `level`, `q`, `limit` (default 200, maximum 500), `after`. See [Logs](/operate/logging/#read-the-log-with-the-admin-api) |
 | `GET /admin/timeseries` | `metrics` | The numbers of the last 15 minutes, 1 hour, 6 hours or 24 hours (`?range=1h`, and `&feature=orders`). The kernel keeps them in memory |
 | `GET /admin/calls` | `read` | Calls from one feature to an operation of another feature, with counts, errors and mean time |
 | `GET /admin/failures` | `read` | The last 200 calls that ended with status 500 or more: time, status, error code, time taken, caller. No body and no error text (`?feature=&op=&limit=`) |

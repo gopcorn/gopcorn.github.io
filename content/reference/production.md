@@ -73,6 +73,7 @@ docker run -d --name shop-jaeger -p 16686:16686 -p 4318:4318 jaegertracing/jaege
 - Put the settings in a config file and compile it into the kernel: [chapter 16](/reference/configure/).
 - Write the logs to a rotated file, and scrape `/metrics` with Prometheus. The kernel repository has alert rules and a Grafana dashboard: [chapter 16](/reference/configure/) and [Operate: Metrics](/operate/metrics/).
 - Set `KERNEL_ENV=production`. The kernel then refuses a start with a weak setup. Some examples are a log file that other users can read, a metrics listener on every interface, and a workflow engine without TLS. See [Operate: Hardening](/operate/hardening/).
+- In production, the kernel keeps no log lines in memory. `GET /admin/logs` reads the end of the log file (kernel 1.8.0 and later). Set `KERNEL_LOG_OUTPUT=both` and `KERNEL_LOG_FILE`. Without a log file, the route answers 404. In development, the route reads a buffer in memory. See [Operate: Logs](/operate/logging/#read-the-log-with-the-admin-api).
 
 ## What the kernel already does
 
