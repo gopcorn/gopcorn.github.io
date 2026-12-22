@@ -456,11 +456,11 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 ## Watch and control it
 
 ```sh
-export KERNEL_ADMIN_TOKEN=change-me-please-0123
+export KERNELCTL_TOKEN=change-me-please-0123
 kernelctl features                           # state of wallet, orders and notifier
 kernelctl features percent orders 10         # give orders to 10% of users
 kernelctl features tenant orders acme off    # switch orders off for one tenant
-curl -H "Authorization: Bearer $KERNEL_ADMIN_TOKEN" localhost:8080/metrics   # Prometheus
+curl -H "Authorization: Bearer $KERNELCTL_TOKEN" localhost:8080/metrics   # Prometheus
 curl localhost:8080/readyz                   # 200 after the features connect
 ```
 

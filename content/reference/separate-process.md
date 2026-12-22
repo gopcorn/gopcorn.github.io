@@ -140,7 +140,7 @@ Features in different programs call each other with `CallJSON` or `h.Call`.
 | `KERNEL_ENV` | The mode of the kernel. Empty or `development` is the default. `production` refuses to start with a weak setup (chapter 11). The mode also selects the source of `GET /admin/logs`: a buffer in memory in development, the log file in production (kernel 1.8.0 and later). The kernel refuses any other value. |
 | `KERNEL_LOG_BUFFER` | The number of log lines that the kernel keeps in memory for `GET /admin/logs`. The default is 2000. `0` turns the buffer off. Production ignores it (kernel 1.8.0 and later). |
 | `KERNEL_LOG_OUTPUT`, `KERNEL_LOG_FILE` | Where the log goes: `stderr` (the default), `stdout`, `file` or `both`, and the path of the file. In production, `GET /admin/logs` needs `file` or `both`. See [Operate: Logs](/operate/logging/). |
-| `KERNEL_ADMIN_TOKENS_FILE` | A JSON file of admin tokens with scopes and an expiry. See [Admin tokens file](/operate/admin-api/#admin-tokens-file). The kernel refuses to start when `KERNEL_ADMIN_TOKEN` is set. |
+| `KERNEL_ADMIN_TOKENS_FILE` | A JSON file of admin tokens with scopes and an expiry. See [Admin tokens file](/operate/admin-api/#admin-tokens-file). |
 | `KERNEL_AUDIT_LOG` | Writes the audit events to this file, as JSON lines. |
 | `KERNEL_AUTH_CONFIG` | The sign-in config (chapter 4). |
 | `KERNEL_JWT_SECRET`, `KERNEL_JWT_ISSUER`, `KERNEL_USER_TOKEN` | Older sign-in settings. Do not use them with `KERNEL_AUTH_CONFIG`. |

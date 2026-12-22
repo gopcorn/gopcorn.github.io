@@ -126,7 +126,7 @@ Important points in this code:
 3. Switch the feature off:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 kernelctl features off counter
+   KERNELCTL_TOKEN=change-me-please-0123 kernelctl features off counter
    ```
 
    Result: the next call returns 503 `feature_disabled`.

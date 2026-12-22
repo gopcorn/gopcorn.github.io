@@ -151,7 +151,7 @@ kernelctl new feature|workflow ...          add a feature, or a workflow to a fe
 kernelctl version
 ```
 
-`kernelctl features`, `ops`, `policy`, `runners` and `workflows` send the token in `KERNEL_ADMIN_TOKEN` to the kernel at `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
+`kernelctl features`, `ops`, `policy`, `runners` and `workflows` send the token in `KERNELCTL_TOKEN` to the kernel at `KERNEL_URL` (default `http://127.0.0.1:8080`). `kernelctl dev` reads `kernel.env`.
 
 ## Config, runners and workflows
 

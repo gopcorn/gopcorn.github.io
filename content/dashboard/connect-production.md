@@ -129,7 +129,7 @@ KERNEL_ADMIN_TOKENS_FILE=/etc/kernel/admin-tokens.json
 
 - `KERNEL_ENV=production` makes the kernel refuse an unsafe setup.
   For example, it refuses to start when the admin API shares the public address.
-- The kernel does not read `KERNEL_ADMIN_TOKEN`. Put the tokens in `KERNEL_ADMIN_TOKENS_FILE`.
+- Put the admin tokens in `KERNEL_ADMIN_TOKENS_FILE`.
 - `KERNEL_TLS_CLIENT_CA` is the CA that signed the **client** certificate of the dashboard.
 
 To renew the kernel certificate, replace the files and send `SIGHUP` to the kernel.

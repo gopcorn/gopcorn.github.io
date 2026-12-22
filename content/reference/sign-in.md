@@ -210,7 +210,7 @@ The kernel keeps only a SHA-256 hash of each key. The keys stay with the callers
 4. Look at the access columns:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=change-me-please-0123 kernelctl ops catalog
+   KERNELCTL_TOKEN=change-me-please-0123 kernelctl ops catalog
    ```
 
    ```text

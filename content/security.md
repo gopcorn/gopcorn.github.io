@@ -79,7 +79,7 @@ The kernel lists every problem at once. Without this setting, nothing changes. T
 
 3. **Give each person their own scoped admin token.** Use `KERNEL_ADMIN_TOKENS_FILE` with one token for each person or tool. Give each token only the scopes that it needs. Make each token with `openssl rand -hex 32`.
 
-   The kernel does not read `KERNEL_ADMIN_TOKEN`. It refuses to start when you set it. The development token `change-me-please-0123` that `kernelctl dev` uses is public. See [Admin tokens file](/operate/admin-api/#admin-tokens-file).
+   The kernel reads the admin tokens from the file only. The development token `change-me-please-0123` that `kernelctl dev` uses is public. See [Admin tokens file](/operate/admin-api/#admin-tokens-file).
 
    The kernel reads the tokens file at startup. To add or remove a token, restart the kernel.
 

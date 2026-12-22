@@ -56,7 +56,7 @@ This procedure takes about five minutes. It makes a project with one feature and
 7. Control the server while it runs:
 
    ```sh
-   export KERNEL_ADMIN_TOKEN=change-me-please-0123
+   export KERNELCTL_TOKEN=change-me-please-0123
    kernelctl features                          # state, version, rollout and tenant switches
    kernelctl features off orders               # orders now answers 503 feature_disabled
    kernelctl features percent hello 10         # only 10% of users get hello
@@ -66,7 +66,7 @@ This procedure takes about five minutes. It makes a project with one feature and
    kernelctl policy show                       # the policy file in force; "policy reload" reads it again
    ```
 
-`kernelctl dev` makes a temporary admin tokens file. It holds the development token `change-me-please-0123`. `kernelctl` sends the token in `KERNEL_ADMIN_TOKEN`. To use your own tokens, see [Admin tokens file](/operate/admin-api/#admin-tokens-file).
+`kernelctl dev` makes a temporary admin tokens file. It holds the development token `change-me-please-0123`. `kernelctl` sends the token in `KERNELCTL_TOKEN`. To use your own tokens, see [Admin tokens file](/operate/admin-api/#admin-tokens-file).
 
 The admin API is at `http://localhost:8080/admin`. To watch one or more kernels in a browser, use the [dashboard](/dashboard/), which is a separate service.
 
