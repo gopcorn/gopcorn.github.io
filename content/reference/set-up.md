@@ -23,11 +23,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
    go install github.com/gopcorn/kernel/cmd/kernelctl@latest
    ```
 
-2. Install the ready-made kernel:
-
-   ```sh
-   go install github.com/gopcorn/kernel/cmd/kernel@latest
-   ```
+2. Install the ready-made kernel. Follow [Install the kernel program](/getting-started/#install-the-kernel-program).
 
 3. Make sure that both work:
 
@@ -36,7 +32,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
    kernel -version
    ```
 
-   `kernel -version` shows `dev`. A kernel that you install with `go install` has no version number. The release binaries have one.
+   `kernel -version` shows a version number for a release binary. It shows `dev` for a kernel that you build yourself.
 
 ## Step 2: Make the project
 

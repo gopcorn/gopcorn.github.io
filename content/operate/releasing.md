@@ -8,7 +8,11 @@ This page is for the people who release the kernel. It tells how the release ste
 
 ## How the modules are released
 
-Each module has its own version and its own release pull request (made by release-please): `sdk`, `proto`, `kernel`, `adapters`, `client`, `conformance` and `cmd/kernelctl`. The programs `cmd/kernel` and `cmd/kernelctl` must require **released** versions only, so that `go install github.com/gopcorn/kernel/cmd/kernel@latest` works. This is why a release has steps in a fixed order:
+Each module has its own version and its own release pull request (made by release-please): `sdk`, `proto`, `kernel`, `adapters`, `client`, `conformance` and `cmd/kernelctl`.
+
+The program `cmd/kernel` has no tag of its own. The release of the `kernel` module attaches its binary for Linux. Users install `kernelctl` with `go install github.com/gopcorn/kernel/cmd/kernelctl@latest`. They do not install the kernel with `go install`. See [Install the kernel program](/getting-started/#install-the-kernel-program).
+
+Both programs must require **released** versions only, so that `kernelctl` installs and the kernel builds without a `go.work` file. This is why a release has steps in a fixed order:
 
 1. `sdk` and `proto`.
 2. `kernel`, `adapters`, `client` and `conformance`.

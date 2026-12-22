@@ -49,12 +49,13 @@ Use it on your own computer only.
 
 ### Step 1: Install the tools
 
-1. Install the two programs:
+1. Install `kernelctl`:
 
    ```sh
    go install github.com/gopcorn/kernel/cmd/kernelctl@latest
-   go install github.com/gopcorn/kernel/cmd/kernel@latest
    ```
+
+   Then install the `kernel` program. Follow [Install the kernel program](/getting-started/#install-the-kernel-program).
 
 2. Check the version. It must be **1.7.0 or later**:
 
@@ -244,7 +245,7 @@ Do this on each kernel machine.
    | `KERNEL_ADMIN_ADDR` | `10.0.1.11:8443` | A private address for the admin API. The dashboard uses this address. |
    | `KERNEL_TLS_CERT`, `KERNEL_TLS_KEY` | The kernel certificate and key | The kernel serves HTTPS. |
    | `KERNEL_TLS_CLIENT_CA` | `/etc/kernel/ca.pem` | The admin address refuses a client without a certificate from this CA. |
-   | `KERNEL_ADMIN_TOKENS_FILE` | `/etc/kernel/admin-tokens.json` | The admin tokens. Do not set `KERNEL_ADMIN_TOKEN`. |
+   | `KERNEL_ADMIN_TOKENS_FILE` | `/etc/kernel/admin-tokens.json` | The admin tokens. See [Admin tokens file](/operate/admin-api/#admin-tokens-file). |
    | `KERNEL_AUDIT_LOG` | A file path | The audit log of every admin change. |
    | `DATABASE_URL_FILE` | A file that holds the database address | The storage of your features. |
 

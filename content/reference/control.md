@@ -8,7 +8,7 @@ In this chapter, you give each person who operates the shop their own admin toke
 
 ## Step 1: Give each person an admin token
 
-One admin token for all people is dangerous: everybody can do everything, and the audit log cannot tell who did what. Give each person or tool its own token, with only the scopes that it needs.
+One admin token for all people is dangerous: everybody can do everything, and the audit log cannot tell who did what. Give each person or tool its own token, with only the scopes that it needs. [Admin API](/operate/admin-api/#admin-tokens-file) describes the file in full.
 
 1. The kernel reads two files that you make in this step. Tell it where they are. Add these lines to `kernel.env`:
 
@@ -30,7 +30,7 @@ One admin token for all people is dangerous: everybody can do everything, and th
    ```
    | Admin scope | Lets the token |
    | --- | --- |
-   | `*` | Do all admin actions. `KERNEL_ADMIN_TOKEN` has this scope. |
+   | `*` | Do all admin actions. Use it only for a development token. |
    | `read` | List features, and read the catalog and the policy. |
    | `metrics` | Read the metrics. |
    | `flags:write` | Switch any feature. |

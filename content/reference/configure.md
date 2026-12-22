@@ -123,7 +123,7 @@ Start the two programs as in chapter 12. The kernel writes to the screen and to 
 
 ```sh
 $ head -c 160 logs/kernel.log
-{"time":"2026-12-18T23:21:04.308399+03:00","level":"WARN","msg":"KERNEL_ADMIN_TOKEN is deprecated: it holds every scope ...
+{"time":"2026-12-18T23:21:04.308399+03:00","level":"INFO","msg":"log buffer on","size":2000}
 ```
 
 The kernel rotates the file at 10 MB, keeps 5 old files and compresses them. The file has the mode `0640`. The audit log has the mode `0600`.
