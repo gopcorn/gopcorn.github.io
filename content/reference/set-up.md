@@ -52,6 +52,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
    | `features/hello/hello_test.go` | A test of the example feature. |
    | `kernel.env.example` | The settings of the kernel, as an example. The next chapters use it. |
    | `auth.example.yaml` | An example sign-in config. Chapter 4 uses sign-in. |
+   | `admin-tokens.example.json` | An example file of admin tokens. Chapter 10 uses it. |
    | `go.mod` | The module. It requires the newest `sdk` and `client`. |
 
 2. Run the tests:

@@ -122,7 +122,43 @@ The file is a JSON list. This example is `deploy/admin-tokens.example.json` in t
 | `scopes` | The scopes of the token. The list must have at least one scope. `*` is all scopes. |
 | `expires` | Optional. A date (`2027-03-01`, the end of that day in UTC) or a time (`2027-03-01T12:00:00Z`). Without it, the token does not expire. |
 
-The kernel refuses to start when an entry is not correct. The error names the entry. Chapter 10 lists the scopes.
+The kernel refuses to start when an entry is not correct. The error names the entry. These mistakes stop the kernel:
+
+- An entry has no `name` or no `token`.
+- A token has fewer than 16 characters.
+- An entry has an empty `scopes` list.
+- Two entries have the same `name`.
+- The value of `expires` is not a date or a time.
+- The file is not valid JSON, or it is not a list.
+
+An entry has no other fields. The kernel stops on a wrong `expires`, but it does not check the names of the scopes. A scope with a spelling mistake gives the token no access. Check a new token with `GET /admin/whoami`.
+
+### Scopes
+
+A token can do an action only when it has the scope for that action, or the scope `*`. This table lists every scope:
+
+| Scope | Lets the token |
+| --- | --- |
+| `*` | Do all admin actions. Use it only for a development token. |
+| `read` | Read the state: features, catalog, policy, processes, audit log, events, storage, security settings, limits, log level, alerts, calls, failures and the stream for the dashboard. |
+| `metrics` | Read the metrics (`/admin/metrics`, `/metrics`) and the time series. |
+| `flags:write` | Switch any feature or any operation, set a rollout, and switch a feature for a tenant. |
+| `flags:write:<feature>` | Switch only the feature `<feature>` and its operations. Example: `flags:write:orders`. |
+| `policy:write` | Read the policy file again (`POST /admin/policy/reload`). |
+| `limits:write` | Change the rate limits, the timeout and the requests in flight while the kernel runs. |
+| `log:write` | Change the log level while the kernel runs. |
+| `log:read` | Read the newest log lines (`GET /admin/logs`). |
+| `events:write` | Send events again (`POST /admin/events/replay`). |
+| `tokens:read` | List the admin tokens. The list never shows the secrets. |
+| `tokens:write` | End an admin token (`POST /admin/tokens/{name}/revoke`). |
+| `keys:read` | List the API keys of users. The list shows hashes only. |
+| `keys:write` | End an API key (`POST /admin/keys/{name}/revoke`). |
+| `runners:read` | Read the state of the runners. |
+| `workflows:read` | Read the workflows. |
+| `workflows:write` | Send a signal to a workflow, or end a workflow. |
+| `actor:assert` | Name the person for whom a tool acts (`X-Admin-Actor`). For the [dashboard](/dashboard/). |
+
+A token with `flags:write:<feature>` can reach the route to switch a feature. The kernel then checks the name of the feature. A call for another feature gets 403.
 
 ### Use a token with kernelctl
 

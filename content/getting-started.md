@@ -42,7 +42,7 @@ This procedure takes about five minutes. It makes a project with one feature and
 
    To turn the watch off, use `kernelctl dev --no-watch`. A change to `kernel.env` needs a restart of `kernelctl dev`.
 
-   In development, the admin token is `change-me-please-0123`. The settings of the kernel come from `kernel.env`, if the file exists. See `kernel.env.example`.
+   In development, the admin token is `change-me-please-0123`. The settings of the kernel come from `kernel.env`, if the file exists. See `kernel.env.example`. For your own admin tokens, copy `admin-tokens.example.json` to `admin-tokens.json` and set `KERNEL_ADMIN_TOKENS_FILE`.
 
 6. In a second terminal, call the two features:
 
