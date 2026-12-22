@@ -102,6 +102,7 @@ Chapter 12 lists every flag and environment variable of the `kernel` binary. The
 | Setting | Chapter |
 | --- | --- |
 | `KERNEL_ADMIN_TOKEN`, `KERNEL_ADMIN_TOKENS_FILE` | 1, 10 |
+| `KERNEL_ENV` (`development` or `production`) | 11, 12 |
 | `KERNEL_AUTH_CONFIG` | 4 |
 | `DATABASE_URL`, `MARIADB_DSN`, `SQLITE_DIR`, `MONGODB_URI` | 5 |
 | `REDIS_URL`, `VALKEY_URL` | 6 |
@@ -110,6 +111,7 @@ Chapter 12 lists every flag and environment variable of the `kernel` binary. The
 | `KERNEL_POLICY_FILE`, `KERNEL_AUDIT_LOG` | 10 |
 | `KERNEL_ALERTS_FILE`, `KERNEL_ALERT_WEBHOOK` | [Admin API](/operate/admin-api/) |
 | `KERNEL_RATE_LIMIT`, `KERNEL_RATE_LIMIT_OPS`, `KERNEL_TIMEOUT`, `KERNEL_MAX_IN_FLIGHT`, `OTEL_EXPORTER_OTLP_ENDPOINT` | 11 |
+| `KERNEL_LOG_OUTPUT`, `KERNEL_LOG_FILE`, `KERNEL_LOG_BUFFER` | 16 |
 
 ## Kernel options (embedded kernel)
 

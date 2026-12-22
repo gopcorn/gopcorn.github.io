@@ -14,7 +14,7 @@ later**. Before v1.7.0 the kernel served a dashboard of its own at `/admin/ui`. 
 | --- | --- |
 | Every kernel: status, version, config, calls and errors a second, requests in flight, alerts, a chart. Kernels that run a different version or config than the others are marked | Fleet |
 | Each feature on each kernel: switch, circuit, rates | Features, and a page for each kernel |
-| Failed calls and audit events of all kernels, as they happen | Failures, Kernel audit |
+| Failed calls, audit events and log lines of all kernels, as they happen. An operator or an admin sees the log lines. | Logs |
 | The admin data of every kernel side by side: version, calls, events, storage, security, tokens, keys, limits, workflows | Kernel data |
 | Alerts of all kernels, with silences | Alerts |
 | History of the numbers: 1 second detail for an hour, 1 minute detail for 30 days | History |

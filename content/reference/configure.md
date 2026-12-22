@@ -137,6 +137,14 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -XPUT -d '{"level":"debug"}' 127.0.0
 
 The change is in the audit log. It does not survive a restart. Send `SIGHUP` to make the kernel open its log files again, for example after `logrotate`.
 
+The admin API also shows the newest lines (kernel 1.8.0 and later). The token needs the scope `log:read`:
+
+```sh
+$ curl -s -H "Authorization: Bearer $TOKEN" "127.0.0.1:8080/admin/logs?level=warn&limit=20"
+```
+
+In development, the lines come from a buffer in memory (`KERNEL_LOG_BUFFER`, default 2000). With `KERNEL_ENV=production`, they come from the end of `logs/kernel.log`. The field `source` in the answer tells which.
+
 [Operate: Logs](/operate/logging/) has all settings, the key names, and the masking of secrets.
 
 ## Step 5: Read the metrics
