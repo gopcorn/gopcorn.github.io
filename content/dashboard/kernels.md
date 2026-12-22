@@ -23,6 +23,9 @@ For a step-by-step guide, use [Connect a kernel on your computer](/dashboard/con
    `actor:assert` lets the dashboard send `X-Admin-Actor: <person>` with a change. The kernel then writes
    the person as `on_behalf_of` in its audit log. Without the scope, the kernel ignores the header, and the
    audit log shows only the dashboard.
+
+   `log:read` is optional. It lets the dashboard read the log lines of the kernel for the Logs page. Without it,
+   the Logs page shows no kernel log lines. See [Logs](/dashboard/logs/).
 3. **The admin API on its own address, with TLS and a client certificate**:
 
    ```sh
