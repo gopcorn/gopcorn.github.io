@@ -67,15 +67,15 @@ One admin token for all people is dangerous: everybody can do everything, and th
 2. Try them:
 
    ```sh
-   KERNEL_ADMIN_TOKEN=$VIEWER kernelctl features off orders
+   KERNELCTL_TOKEN=$VIEWER kernelctl features off orders
    # kernelctl: the token does not have the scope for this (see KERNEL_ADMIN_TOKENS_FILE)
 
-   KERNEL_ADMIN_TOKEN=$TEAM kernelctl features off wallet
+   KERNELCTL_TOKEN=$TEAM kernelctl features off wallet
    # kernelctl: the token does not have the scope for this (see KERNEL_ADMIN_TOKENS_FILE)
 
-   KERNEL_ADMIN_TOKEN=$TEAM kernelctl features off orders
+   KERNELCTL_TOKEN=$TEAM kernelctl features off orders
    # orders: off
-   KERNEL_ADMIN_TOKEN=$TEAM kernelctl features on orders
+   KERNELCTL_TOKEN=$TEAM kernelctl features on orders
    # orders: on
 
    curl -H "Authorization: Bearer $VIEWER" localhost:8080/admin/whoami
@@ -92,7 +92,7 @@ One admin token for all people is dangerous: everybody can do everything, and th
 For the next steps, use the `ops` token:
 
 ```sh
-export KERNEL_ADMIN_TOKEN=$OPS
+export KERNELCTL_TOKEN=$OPS
 ```
 
 ## Step 3: Use the policy file

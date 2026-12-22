@@ -37,8 +37,10 @@ The features do not change. A feature imports only the `sdk`, so the same featur
 ```sh
 kernelctl new project --embedded github.com/gopcorn/examples/shop
 cd shop
-KERNEL_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
+APP_ADMIN_TOKEN=change-me-please-0123 go run ./cmd/server
 ```
+
+The program in `cmd/server` reads its own admin token from `APP_ADMIN_TOKEN`. To control it with `kernelctl`, set `KERNELCTL_TOKEN` to the same value.
 
 `kernelctl new feature` works in this layout too. It adds `must(k.Use(catalog.Feature{}))` to `cmd/server/main.go`.
 
@@ -85,9 +87,9 @@ import (
 )
 
 func main() {
-	token := os.Getenv("KERNEL_ADMIN_TOKEN")
+	token := os.Getenv("APP_ADMIN_TOKEN")
 	if len(token) < 16 {
-		log.Fatal("set KERNEL_ADMIN_TOKEN to a secret of at least 16 characters")
+		log.Fatal("set APP_ADMIN_TOKEN to a secret of at least 16 characters")
 	}
 	opts := []kernel.Option{
 		kernel.WithAdminTokens(kernel.AdminToken{Name: "admin", Token: token, Scopes: []string{"*"}}),

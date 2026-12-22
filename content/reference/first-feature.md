@@ -196,7 +196,7 @@ go test -race ./...
 3. Switch the feature off, call it, and switch it on again:
 
    ```sh
-   export KERNEL_ADMIN_TOKEN=change-me-please-0123
+   export KERNELCTL_TOKEN=change-me-please-0123
    kernelctl features off catalog
    curl -XPOST localhost:8080/v1/catalog/list
    # 503 {"error":{"code":"feature_disabled","message":"catalog"}}

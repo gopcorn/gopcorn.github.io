@@ -83,7 +83,7 @@ curl  --HTTP-->  kernel  --Unix socket-->  features process (your code)
 3. Look at the features and their operations:
 
    ```sh
-   export KERNEL_ADMIN_TOKEN=change-me-please-0123
+   export KERNELCTL_TOKEN=change-me-please-0123
    kernelctl features
    kernelctl ops
    ```

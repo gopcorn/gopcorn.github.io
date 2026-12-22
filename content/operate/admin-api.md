@@ -57,15 +57,15 @@ Other routes of the kernel:
 | `GET /healthz` | Anybody | The process is alive (also on the admin address) |
 | `GET /readyz` | Anybody | The kernel is ready: storage, cache, broker, runners and workflows are fine |
 
-`kernelctl` has a command for some of these routes: `kernelctl features`, `op`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNEL_ADMIN_TOKEN` from the environment.
+`kernelctl` has a command for some of these routes: `kernelctl features`, `op`, `ops`, `workflows`, `runners list`, `policy` and `version`. It reads `KERNEL_URL` and `KERNELCTL_TOKEN` from the environment.
 
-`KERNEL_ADMIN_TOKEN` is the token that `kernelctl` sends. Set it to one token from the [tokens file](#admin-tokens-file). The kernel itself does not read this variable. Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
+`KERNELCTL_TOKEN` is the token that `kernelctl` sends. Set it to one token from the [tokens file](#admin-tokens-file). Run `kernelctl` with no arguments to see them all. For the other routes, use `curl` or the dashboard.
 
 ## Admin tokens file
 
 The kernel reads its admin tokens from a JSON file. The file has one entry for each person or tool. Each token has scopes and can have an expiry date.
 
-The kernel does not read `KERNEL_ADMIN_TOKEN`. It refuses to start when you set it. Without `KERNEL_ADMIN_TOKENS_FILE`, the admin API refuses every call.
+Without `KERNEL_ADMIN_TOKENS_FILE`, the admin API refuses every call.
 
 ### Set the file
 
@@ -126,10 +126,10 @@ The kernel refuses to start when an entry is not correct. The error names the en
 
 ### Use a token with kernelctl
 
-`kernelctl` sends the token in `KERNEL_ADMIN_TOKEN`. Set it to one token from the file:
+`kernelctl` sends the token in `KERNELCTL_TOKEN`. Set it to one token from the file:
 
 ```sh
-export KERNEL_ADMIN_TOKEN=<a token from the file>
+export KERNELCTL_TOKEN=<a token from the file>
 kernelctl features
 ```
 
