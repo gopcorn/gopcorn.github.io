@@ -79,7 +79,7 @@ The release page has the `kernel` program as a file for Linux. For other systems
 **On Linux**, use these commands. They download the file and check its checksum. Set `VERSION` to the newest `kernel/v...` tag on the [releases page](https://github.com/gopcorn/kernel/releases):
 
 ```sh
-VERSION=v1.8.0
+VERSION=v1.9.0
 ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
 BASE=https://github.com/gopcorn/kernel/releases/download/kernel%2F$VERSION
 curl -fsSLO $BASE/kernel-linux-$ARCH
@@ -128,7 +128,7 @@ The kernel has no official container image. You make one image for the kernel an
 
    ```dockerfile
    FROM debian:12-slim AS fetch
-   ARG KERNEL_VERSION=v1.8.0
+   ARG KERNEL_VERSION=v1.9.0
    ARG TARGETARCH
    RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
    WORKDIR /dl
@@ -261,7 +261,7 @@ How the setup works:
 - **Files that the sign-in config names.** A file such as `keys_file` is a path next to `auth.yaml`. Mount it in the same directory, for example `./api-keys.yaml:/etc/shop/api-keys.yaml:ro`. If the kernel cannot open the file, it stops at startup.
 - **Settings from a file.** Use `env_file: kernel.env` on the `kernel` service. A `kernel.env` that you made for `kernelctl dev` has `localhost` host names. Change them to service names first.
 - **Secrets.** Do not put a secret in `compose.yaml`. Use `KERNEL_ADMIN_TOKENS_FILE` and `KERNEL_SOCKET_TOKEN_FILE` with Docker secrets. A secret is a file under `/run/secrets`.
-- **A kernel version.** Set the version: `docker compose build --build-arg KERNEL_VERSION=v1.8.0 kernel`. Use a tag from the [releases page](https://github.com/gopcorn/kernel/releases). A kernel update is a new image. Your features image does not change.
+- **A kernel version.** Set the version: `docker compose build --build-arg KERNEL_VERSION=v1.9.0 kernel`. Use a tag from the [releases page](https://github.com/gopcorn/kernel/releases). A kernel update is a new image. Your features image does not change.
 - **A log file or an audit file.** The `kernel` service has a read-only file system. Add a volume for the directory of the file, for example `./data:/data`. The user ID 10001 must be able to write to it.
 - **Another user ID.** Use any ID that is not 0. Change it in both Dockerfiles. If the two containers must have different IDs, set `KERNEL_SOCKET_UIDS` on the kernel to the ID of the features process.
 - **More than one features process.** Add a service for each program. Give each its own `FEATURES_SOCKET` in the same volume. Add `-expect N` to the `command` of the kernel. See [section 8](/reference/separate-process/).
