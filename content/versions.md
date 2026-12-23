@@ -10,32 +10,33 @@ The kernel repository has several Go modules. Each module has its own version an
 | Module | Version | You use it to |
 | --- | --- | --- |
 | `sdk` | [v1.4.0](https://github.com/gopcorn/kernel/releases/tag/sdk/v1.4.0) | Write features. Features import only this module. |
-| `kernel` | [v1.7.0](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.7.0) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. |
-| `adapters` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/adapters/v1.3.0) | Connect to storage, a cache, brokers and tracing. |
+| `kernel` | [v1.9.1](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.9.1) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. The release also has the ready-made `kernel` program for Linux. |
+| `adapters` | [v1.4.0](https://github.com/gopcorn/kernel/releases/tag/adapters/v1.4.0) | Connect to storage, a cache, brokers and tracing. |
 | `client` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/client/v1.3.0) | Run your features in their own process, next to the ready-made kernel. |
 | `conformance` | [v1.2.0](https://github.com/gopcorn/kernel/releases/tag/conformance/v1.2.0) | Test a kernel build. |
 | `proto` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/proto/v1.3.0) | Read and write the messages between the kernel and a features process. |
-| `cmd/kernelctl` | [v1.5.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v1.5.0) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
+| `cmd/kernelctl` | [v1.8.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v1.8.0) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
+| `cmd/kernel` | [v1.2.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernel/v1.2.0) | The source of the ready-made `kernel` program. You do not import it. See [The ready-made kernel](#the-ready-made-kernel). |
 
 To install these versions, use the command for each module that you need:
 
 ```sh
 go get github.com/gopcorn/kernel/sdk@v1.4.0
-go get github.com/gopcorn/kernel/kernel@v1.7.0
-go get github.com/gopcorn/kernel/adapters@v1.3.0
+go get github.com/gopcorn/kernel/kernel@v1.9.1
+go get github.com/gopcorn/kernel/adapters@v1.4.0
 go get github.com/gopcorn/kernel/client@v1.3.0
 go get github.com/gopcorn/kernel/conformance@v1.2.0
 go get github.com/gopcorn/kernel/proto@v1.3.0
-go install github.com/gopcorn/kernel/cmd/kernelctl@v1.5.0
+go install github.com/gopcorn/kernel/cmd/kernelctl@v1.8.0
 ```
 
 To get the newest release at a later time, use `@latest` in place of the version.
 
 ## The ready-made kernel
 
-The ready-made `kernel` program (`cmd/kernel`) is not a module that you import. You install it, and you set it with environment variables.
+The ready-made `kernel` program comes from the module `cmd/kernel`. You do not import this module. You install the program, and you set it with environment variables.
 
-Download the release file for Linux, or build the program from a checkout. See [Install the kernel program](/getting-started/#install-the-kernel-program).
+The release of the `kernel` module has the program as a file for Linux. The `cmd/kernel` release has no file. Download the file, or build the program from a checkout. See [Install the kernel program](/getting-started/#install-the-kernel-program).
 
 Its version is the version of the `kernel` module that it was built with. A binary that you build yourself shows `dev` for `kernel -version`. The release binaries for Linux show their version number. See [Run the two programs yourself](/reference/separate-process/).
 
@@ -59,6 +60,9 @@ Its version is the version of the `kernel` module that it was built with. A bina
 | `kernelctl dev` restarts the features process when your code changes (`--no-watch` turns it off) | `kernelctl` v1.3.0 or later |
 | `sdk.InSQL`. A feature with SQL migrations on the in-memory storage stops the kernel at startup | `sdk` v1.4.0 and `kernel` v1.4.0, or later |
 | The [dashboard](/dashboard/) as a separate service: `GET /admin/stream`, the scope `actor:assert` and `on_behalf_of` in the audit log. The kernel no longer serves `/admin/ui` (see [Upgrade to 1.7](/upgrade-1-7/)) | `kernel` v1.7.0 or later |
+| `GET /admin/logs`, the scope `log:read` and `KERNEL_LOG_BUFFER` (see [Logs](/operate/logging/#read-the-log-with-the-admin-api)) | `kernel` v1.8.0 or later |
+| The ready-made kernel reads admin tokens only from the file in `KERNEL_ADMIN_TOKENS_FILE` (see [Admin tokens file](/operate/admin-api/#admin-tokens-file)). `kernelctl dev` makes a temporary tokens file | `kernel` v1.9.0 and `kernelctl` v1.7.0, or later |
+| `kernelctl` sends the token in `KERNELCTL_TOKEN`. `kernelctl new project` makes `admin-tokens.example.json` | `kernelctl` v1.8.0 or later |
 
 > **NOTE:** You cannot install `client` v0.1.1, because it requires an `sdk` version that was not published. Use v0.1.2 or later.
 

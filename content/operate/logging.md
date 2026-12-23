@@ -96,8 +96,9 @@ stops the kernel at start.
 
 The buffer keeps only the lines that the log level lets through. The kernel
 masks the values before it stores them. A masked value shows as `***`.
-When the buffer is full, the kernel overwrites the oldest line. `seq` is a
-sequence number. `cursor` is the highest `seq`. It is 0 when the buffer is empty.
+When the buffer is full, the kernel overwrites the oldest line.
+
+`seq` is a sequence number. `cursor` is the highest `seq`. It is 0 when the buffer is empty.
 
 ### In production: the log file
 
@@ -125,7 +126,9 @@ These rules apply:
 With `format: json`, the kernel reads the names from `keys` and the time from
 `time_format`. Other fields go into `attrs`. A field in a group gets a dotted
 name, for example `http.status`. The kernel skips a line that is not complete
-and a line that is not JSON. With `format: text`, each line is the `msg` of one
+and a line that is not JSON.
+
+With `format: text`, each line is the `msg` of one
 result, and `level` is empty. When you set `level` in the query, the route
 skips these lines. `q` finds text in them.
 
