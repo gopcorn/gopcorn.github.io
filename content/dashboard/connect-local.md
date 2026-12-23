@@ -33,7 +33,7 @@ For production, see [Connect a kernel in production](/dashboard/connect-producti
    curl -s -H "Authorization: Bearer change-me-please-0123" http://localhost:8080/admin/whoami
    ```
 
-The token `change-me-please-0123` is public. The command `kernelctl dev` sets it.
+The token `change-me-please-0123` is public. The command `kernelctl dev` writes it in a temporary admin tokens file.
 The Security page of a kernel marks this token as a risk. Never use it in production.
 
 ## Start the dashboard

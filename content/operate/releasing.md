@@ -8,9 +8,9 @@ This page is for the people who release the kernel. It tells how the release ste
 
 ## How the modules are released
 
-Each module has its own version and its own release pull request (made by release-please): `sdk`, `proto`, `kernel`, `adapters`, `client`, `conformance` and `cmd/kernelctl`.
+Each module has its own version and its own release pull request (made by release-please): `sdk`, `proto`, `kernel`, `adapters`, `client`, `conformance`, `cmd/kernelctl` and `cmd/kernel`.
 
-The program `cmd/kernel` has no tag of its own. The release of the `kernel` module attaches its binary for Linux. Users install `kernelctl` with `go install github.com/gopcorn/kernel/cmd/kernelctl@latest`. They do not install the kernel with `go install`. See [Install the kernel program](/getting-started/#install-the-kernel-program).
+The release of `cmd/kernel` has a tag (`cmd/kernel/v...`), but it has no binary. The release of the `kernel` module attaches the binary of `cmd/kernel` for Linux. Users install `kernelctl` with `go install github.com/gopcorn/kernel/cmd/kernelctl@latest`. They do not install the kernel with `go install`. See [Install the kernel program](/getting-started/#install-the-kernel-program).
 
 Both programs must require **released** versions only, so that `kernelctl` installs and the kernel builds without a `go.work` file. This is why a release has steps in a fixed order:
 
@@ -44,7 +44,7 @@ The script goes through the open release pull requests in the order above. For e
 2. waits for the checks, and stops if one fails,
 3. merges the pull request, then waits for the tag. It also waits for the Go proxy (library modules) or the kernel binary (the kernel).
 
-Then it waits for the pin bump pull request, waits for its checks, and merges it. Last, it releases `cmd/kernelctl`.
+Then it waits for the pin bump pull request, waits for its checks, and merges it. Last, it releases `cmd/kernelctl`. The script does not merge the release pull request of `cmd/kernel`. Merge it yourself after the pin bump.
 
 ## The pin bump
 
