@@ -10,19 +10,19 @@ The kernel repository has several Go modules. Each module has its own version an
 | Module | Version | You use it to |
 | --- | --- | --- |
 | `sdk` | [v1.4.0](https://github.com/gopcorn/kernel/releases/tag/sdk/v1.4.0) | Write features. Features import only this module. |
-| `kernel` | [v1.9.1](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.9.1) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. The release also has the ready-made `kernel` program for Linux. |
+| `kernel` | [v1.9.2](https://github.com/gopcorn/kernel/releases/tag/kernel/v1.9.2) | Build the kernel in your own program (the embedded kernel). The package `kernel/auth` reads sign-in configs. The release also has the ready-made `kernel` program for Linux. |
 | `adapters` | [v1.4.0](https://github.com/gopcorn/kernel/releases/tag/adapters/v1.4.0) | Connect to storage, a cache, brokers and tracing. |
 | `client` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/client/v1.3.0) | Run your features in their own process, next to the ready-made kernel. |
 | `conformance` | [v1.2.0](https://github.com/gopcorn/kernel/releases/tag/conformance/v1.2.0) | Test a kernel build. |
 | `proto` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/proto/v1.3.0) | Read and write the messages between the kernel and a features process. |
 | `cmd/kernelctl` | [v1.8.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v1.8.0) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
-| `cmd/kernel` | [v1.2.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernel/v1.2.0) | The source of the ready-made `kernel` program. You do not import it. See [The ready-made kernel](#the-ready-made-kernel). |
+| `cmd/kernel` | [v1.2.1](https://github.com/gopcorn/kernel/releases/tag/cmd/kernel/v1.2.1) | The source of the ready-made `kernel` program. You do not import it. See [The ready-made kernel](#the-ready-made-kernel). |
 
 To install these versions, use the command for each module that you need:
 
 ```sh
 go get github.com/gopcorn/kernel/sdk@v1.4.0
-go get github.com/gopcorn/kernel/kernel@v1.9.1
+go get github.com/gopcorn/kernel/kernel@v1.9.2
 go get github.com/gopcorn/kernel/adapters@v1.4.0
 go get github.com/gopcorn/kernel/client@v1.3.0
 go get github.com/gopcorn/kernel/conformance@v1.2.0
