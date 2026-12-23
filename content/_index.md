@@ -10,7 +10,7 @@ The kernel does the same checks on every call. It checks that the feature is on.
 
 You can switch features on and off while the kernel runs. Use the admin API, the `kernelctl` command or the [dashboard](/dashboard/). The dashboard is a separate service that shows a whole fleet of kernels.
 
-These docs are about **kernel v1.7**.
+These docs are about **kernel v1.9**.
 
 ## Choose how to use it
 
