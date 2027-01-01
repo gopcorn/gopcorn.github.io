@@ -143,7 +143,9 @@ The route answers 404 in these cases:
 ## What is on each line
 
 Lines written for a request carry `request_id`, and `trace_id` when tracing is
-on. A feature's logger (`h.Log()`) adds `feature`. Attribute names such as
+on. In the kernel process, the logger of a feature
+(`h.Log()`) adds `feature`. In a features process it does not: write
+`h.Log().With("feature", "orders")`. Attribute names such as
 `authorization`, `cookie`, `password`, `token`, `api_key` and anything ending in
 `_token`, `_secret`, `_password` or `_key` are masked as `***`. That is a safety
 net, not a reason to log secrets.
@@ -181,3 +183,35 @@ cfg := client.Config{Log: lg.Logger /* , ... */}
 
 The features process then logs to its own rotated file. Give it a different
 `KERNEL_LOG_FILE` from the kernel's, or the two processes write to one file.
+
+#### Show these lines on the dashboard
+
+The lines of a features process do not go to the kernel. So `GET /admin/logs` of
+the kernel does not have them. To see them on the [Logs page](/dashboard/logs/),
+serve them from the features process:
+
+1. Copy `internal/featurelog` from the [shop example](https://github.com/gopcorn/examples/tree/main/shop) into your project.
+   It keeps the newest 2,000 lines in memory and serves them on `GET /admin/logs`.
+   It masks the same attribute names as the kernel.
+2. Use its logger in `client.Config`:
+
+   ```go
+   logger, err := featurelog.Start(os.Getenv)
+   if err != nil {
+   	log.Fatal(err)
+   }
+   cfg := client.Config{Log: logger /* , ... */}
+   ```
+
+3. Set the variables of the features process:
+
+   | Variable | Meaning |
+   | --- | --- |
+   | `FEATURES_LOG_ADDR` | The address to listen on, for example `10.0.1.11:9191`. If it is empty, the process does not serve the lines |
+   | `FEATURES_LOG_TOKEN` | The token that the dashboard sends. Use 16 characters or more |
+   | `FEATURES_LOG_TLS_CERT`, `FEATURES_LOG_TLS_KEY` | The certificate and its key, for HTTPS |
+   | `FEATURES_LOG_FILE` | A log file for this process. Do not use the file of the kernel |
+
+4. Add `feature_logs` to the kernel in the [kernels file](/dashboard/kernels/#log-lines-of-a-features-process) of the dashboard.
+
+> **CAUTION:** Log lines hold request details. In production, use HTTPS and a private network for this address.

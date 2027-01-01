@@ -346,6 +346,8 @@ Rules for migrations:
 - On Postgres, only one kernel applies the migrations at a time (it uses an advisory lock). The others wait.
 - The tables are in the schema of the feature. On Postgres, the kernel makes a database role for each feature, and that role owns the tables.
 
+> **WARNING:** In a features process, do not read a `uuid` or `jsonb` column without a cast. Your code gets wrong data, and there is no error. Cast the column to text in the query: `id::text`, `meta::text`. See [sqlc and an ORM](/guides/sqlc-and-orm/#read-this-first-uuid-and-jsonb).
+
 Rules for SQL in a handler:
 
 - Run SQL with `sdk.InSQL(ctx, h.Store(), func(db sdk.SQL) error {...})`. It opens a transaction and gives `fn` an `sdk.SQL` with `Exec`, `Query` and `QueryRow`. Always `Close` the rows of a `Query`. Before sdk v1.4.0 you wrote this helper yourself: `tx.(sdk.SQL)` inside `h.Store().InTx`, with 501 `no_sql` when the assertion fails.
@@ -354,7 +356,8 @@ Rules for SQL in a handler:
 - The statements run on the kernel, on the connection of the transaction. If `InTx` returns an error, the kernel rolls back the SQL together with the key-value changes.
 - A `Query` sends all rows to the features process in one message. It sends 10,000 rows or fewer. Use `LIMIT` and read a larger result in pages.
 - A query that finds no row with `QueryRow(...).Scan` gives an error for which `errors.Is(err, sdk.ErrNotFound)` is true. This is also true for the original error of the database (`pgx.ErrNoRows` or `sql.ErrNoRows`), in the kernel process and in a features process.
-- A column of a type that the socket does not know, for example a Postgres `numeric`, comes back as text. Cast it in the query, for example `avg(stars)::float8`. Times come back in UTC.
+- A column of a type that the socket does not know, for example a Postgres `numeric`, comes back as text. Cast it in the query, for example `avg(stars)::float8`. Times come back in UTC. A `uuid` or `jsonb` column does not come back as correct text: see the warning above.
+- You can also use sqlc or an ORM in the same transaction. See [sqlc and an ORM](/guides/sqlc-and-orm/).
 
 **The same feature on MariaDB and SQLite.** Each database has its own SQL. The migrations and the queries change. The rest of the Go code stays the same. The kernel applies the files of the storage that it uses. Keep the files for one database in the feature.
 

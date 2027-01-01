@@ -108,6 +108,8 @@ curl -XPOST localhost:8080/v1/wallet/debit -H "X-Api-Key: $ALICE_KEY" -H "Idempo
 
 ### What changes in a separate process
 
+> **WARNING:** In a features process, do not read a `uuid` or `jsonb` column without a cast. Your code gets wrong data, and there is no error. Cast the column to text in the query: `id::text`, `meta::text`. See [sqlc and an ORM](/guides/sqlc-and-orm/#read-this-first-uuid-and-jsonb).
+
 - `Store`, key spaces, `Bus` and `Schema` go through the kernel. The kernel uses the scope of the feature: its own schema and its own key prefix.
 - `InTx` is one transaction on the kernel for the time of the call. Each `Get`, `Put` or `Delete` outside `InTx` is a separate transaction.
 - **SQL works.** Use `sdk.InSQL`, as in chapter 5. The statements run on the kernel, on the connection of the transaction. A `Query` returns 10,000 rows or fewer.
