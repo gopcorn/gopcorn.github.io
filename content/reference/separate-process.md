@@ -167,6 +167,8 @@ Features in different programs call each other with `CallJSON` or `h.Call`.
 | `KERNEL_BREAKER_COOLDOWN` | How long a circuit stays open. The default is `30s`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Sends traces to this OTLP/HTTP collector, for example `http://localhost:4318`. |
 | `OTEL_SERVICE_NAME` | The service name in the traces. The default is `kernel`. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Headers for the collector, for example credentials. Read the warnings in [Tracing](/reference/production/#tracing) first. |
+| `OTEL_EXPORTER_OTLP_INSECURE` | `true` allows a plain connection. Do not use it with an `https://` address. |
 | `KERNEL_DRAIN_DELAY` | At shutdown, `/readyz` answers 503 for this time before the server closes. The default is `5s`. |
 
 Set only one storage and only one broker. The kernel refuses to start with two.

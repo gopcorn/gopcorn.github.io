@@ -16,7 +16,7 @@ The kernel repository has several Go modules. Each module has its own version an
 | `conformance` | [v1.2.0](https://github.com/gopcorn/kernel/releases/tag/conformance/v1.2.0) | Test a kernel build. |
 | `proto` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/proto/v1.3.0) | Read and write the messages between the kernel and a features process. |
 | `cmd/kernelctl` | [v1.8.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernelctl/v1.8.0) | Make projects and features, start the kernel and your features for development, and control a running kernel. |
-| `cmd/kernel` | [v1.2.1](https://github.com/gopcorn/kernel/releases/tag/cmd/kernel/v1.2.1) | The source of the ready-made `kernel` program. You do not import it. See [The ready-made kernel](#the-ready-made-kernel). |
+| `cmd/kernel` | [v1.3.0](https://github.com/gopcorn/kernel/releases/tag/cmd/kernel/v1.3.0) | The source of the ready-made `kernel` program. You do not import it. See [The ready-made kernel](#the-ready-made-kernel). |
 
 To install these versions, use the command for each module that you need:
 
