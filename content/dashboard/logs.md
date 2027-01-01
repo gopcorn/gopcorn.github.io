@@ -4,7 +4,7 @@ weight: 8
 type: docs
 ---
 
-The Logs page shows one list of what happened. The newest entry is first. The list has entries from four sources.
+The Logs page shows one list of what happened. The newest entry is first. The list has entries from five sources.
 
 | Source | What it shows | Who sees it |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ The Logs page shows one list of what happened. The newest entry is first. The li
 | Kernel audit | The audit events of each kernel | Everyone |
 | Dashboard audit | What people did in the dashboard | Everyone |
 | Kernel log lines | The log lines of each kernel, with the levels debug, info, warn and error | Operators and admins |
+| Feature log lines | The log lines of each features process that you name in `feature_logs` | Operators and admins |
 
 ## Kernel log lines
 
@@ -22,11 +23,17 @@ The dashboard reads the newest 200 lines of each kernel from `GET /admin/logs`. 
 
 A log line shows its message first. The attributes follow as `key value` text. The request ID links to all entries with the same request ID.
 
-A log file can have text lines. A text line has no known level. The page shows the word LOG for such a line. Only the All chip shows these lines. The Errors, Warn and Info chips do not show them.
+A log file can have text lines. A text line has no known level. The page shows the word LOG for such a line. The All chip shows these lines. The other chips do not show them. To see only these lines, use the query `severity=LOG`.
 
 The dashboard reads the lines only while a person views the Logs page. It keeps the lines in memory for 3 seconds. Many viewers cause at most one read of each kernel in 3 seconds. The dashboard does not write log lines to PostgreSQL.
 
 Log lines hold request details. A viewer does not see them. The page tells the viewer that kernel log lines need the operator role.
+
+### Log lines of features
+
+When your features run in their own process, their log lines do not go to the kernel. The dashboard reads them from the features process. To set this up, see [Logs of a features process](/operate/logging/#show-these-lines-on-the-dashboard).
+
+If a features process does not answer, the page shows the address and the note "no feature log lines from". The other lines stay on the page. After a restart, the features process has only its new lines.
 
 ### What the kernel needs
 
@@ -48,6 +55,51 @@ The page tells you the state of each kernel:
 
 ## Filters
 
-The level chips are All, Errors, Warn, Info and Audit. Each chip sets `?level=` in the address: `error`, `warn`, `info` or `audit`. Use `?source=log` to show only kernel log lines.
+There are four ways to filter. You can use them together. Each filter is in the address of the page, so you can send a link to a person.
 
-The search, the kernel filter and the time range apply to every source, also to kernel log lines. The search finds text in the message, the attributes and the request ID.
+- **Level chips:** All, Errors, Warn, Info, Debug and Audit.
+- **Fields panel:** the list of severities, sources, kernels, features and operations. Each value has the number of its entries. Select a value to add it. Select it again to remove it. You can select more than one value of a field.
+- **Form:** the search, the kernel, the feature and the time range.
+- **Query:** a text with conditions, as in Google Cloud Logging.
+
+The filters apply to every source. They search only the entries that the dashboard has. For log lines, these are the newest 200 lines of each process.
+
+### Write a query
+
+| Query | What it finds |
+| --- | --- |
+| `severity>=WARNING` | Warnings and errors |
+| `feature="orders"` | Entries of one feature. Upper case and lower case are the same |
+| `kernel!=eu-2` | Entries of all other kernels |
+| `message:"timeout"` | Entries with this text in the message |
+| `attrs.err:*` | Log lines that have the attribute `err` |
+| `message=~"^ledger"` | Entries whose message matches the regular expression. Use `!~` for the opposite |
+| `status>=500 AND duration_ms>1000` | Failed calls that took more than one second |
+| `timestamp>="2027-01-31T15:04:05Z"` | Entries from this time. Use UTC |
+| `severity=(ERROR OR WARNING)` | Entries with one of the values |
+| `NOT source=log` | Entries that are not log lines. `-source=log` is the same |
+| `"ledger down"` | Entries with this text in any part |
+
+Write `AND`, `OR` and `NOT` in capitals. Two conditions with only a space between them are the same as `AND`. `OR` binds before `AND`, as in Google Cloud. Use parentheses to change this.
+
+The fields are:
+
+| Field | Value |
+| --- | --- |
+| `severity` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `AUDIT`, or `LOG` for a line with no level. `AUDIT` and `LOG` have no order, so use only `=` and `!=` for them |
+| `source` | `log`, `call`, `kernel` or `dashboard` |
+| `kernel`, `feature`, `op` | The name |
+| `message`, `request_id`, `trace_id`, `actor` | The text |
+| `status`, `duration_ms` | A number. Only failed calls have them |
+| `timestamp` | The time |
+| `attrs.NAME` | An attribute of a log line |
+
+If the query has an error, the page shows the error and no entries.
+
+### Look at one entry
+
+Select the arrow at the start of a row. The row opens and shows each field. **Show matching** adds the field to the query. **Hide matching** removes the entries that have the same value.
+
+### Stop the live stream
+
+The list changes while new entries come. Select **Pause** to keep the list as it is. Select **Stream logs** to start again.

@@ -61,6 +61,25 @@ A kernel that sets no `ca_file` or client certificate uses `DASHBOARD_KERNEL_CA`
 The file is the truth: at each start the dashboard makes its registry equal to it. To add or remove a
 kernel, change the file and restart the dashboard.
 
+### Log lines of a features process
+
+Features in their own process do not send their log lines to the kernel. Name the address of each features process
+under `feature_logs`. This needs dashboard v1.3.0 or later.
+
+```yaml
+kernels:
+  - name: eu-1
+    url: https://10.0.1.11:8443
+    token_file: /run/secrets/eu-1-token
+    ca_file: /etc/dashboard/ca.pem
+    feature_logs:
+      - url: https://10.0.1.11:9191
+        token_file: /run/secrets/eu-1-feature-logs-token
+```
+
+The dashboard uses the `ca_file` and the client certificate of the kernel for these addresses too. The features process
+must serve its lines first. See [Logs of a features process](/operate/logging/#show-these-lines-on-the-dashboard).
+
 ## The secure channel
 
 Each connection to a kernel has three protections:

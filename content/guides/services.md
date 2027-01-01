@@ -449,6 +449,8 @@ An order with too little money returns `409 insufficient_funds` from the wallet.
 
 ## Limits of a features process
 
+> **WARNING:** In a features process, do not read a `uuid` or `jsonb` column without a cast. Your code gets wrong data, and there is no error. Cast the column to text in the query: `id::text`, `meta::text`. See [sqlc and an ORM](/guides/sqlc-and-orm/#read-this-first-uuid-and-jsonb).
+
 - Features in different processes call each other with `sdk.CallJSON` or `h.Call`. Typed calls (`sdk.Provide` and `sdk.Require`) work between features in the same features process.
 - SQL (`sdk.InSQL`) runs on the kernel, on the connection of the transaction. One query returns 10,000 rows or fewer. Use `LIMIT` for more.
 - To call a third-party API, for example a payment provider, use your own HTTP client in the feature. Use the `ctx` of the handler for the timeout. Only the store, cache and bus go through the kernel.
