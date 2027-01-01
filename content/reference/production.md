@@ -122,8 +122,18 @@ The window (20 calls), the minimum number of calls (10) and the failure ratio (0
 
 - An incoming `traceparent` header continues the trace of the caller.
 - `OTEL_EXPORTER_OTLP_ENDPOINT` sends traces over OTLP/HTTP, for example `http://localhost:4318`. An `https://` address uses TLS. `OTEL_SERVICE_NAME` is the service name (default `kernel`). `OTEL_EXPORTER_OTLP_INSECURE=true` allows a plain connection to an address that is not `http://`. Use it only on a private network.
+- `OTEL_EXPORTER_OTLP_HEADERS` adds headers to each export, for example the credentials of the collector. Write each header as `name=value`, with a comma between two headers. Write special characters in a value in percent-encoded form.
 - A call that a feature makes through the kernel keeps the trace of its caller, also when the feature runs in the features process.
 - In an embedded kernel, use `otel.Setup(ctx, service, endpoint, insecure)` or `otel.New(tracerProvider, propagator)` with `kernel.WithTracer`.
+
+> **WARNING:** Do not set `OTEL_EXPORTER_OTLP_INSECURE=true` with an `https://` address. The kernel then sends the traces and the headers as plain text. Other persons on the network can read your credentials.
+
+> **WARNING:** OpenTelemetry v1.47.0 writes a malformed header value to the log. The value can contain your credentials. `adapters` v1.4.0, `cmd/kernel` v1.3.0 and the Linux file of `kernel` v1.9.2 use this version. OpenTelemetry v1.48.0 corrects the problem ([GHSA-g3pw-h497-xqr9](https://github.com/advisories/GHSA-g3pw-h497-xqr9)).
+
+- For the ready-made kernel, build the program from a checkout of `main`. See [Install the kernel program](/getting-started/#install-the-kernel-program). A Linux file that is newer than `kernel` v1.9.2 also has the correction.
+- If you keep an older program, make sure that the header value is correct.
+- For an embedded kernel, run `go get go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0` in your project.
+- If the log contains a credential, replace the credential.
 
 ### Other options
 
