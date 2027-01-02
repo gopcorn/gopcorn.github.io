@@ -149,6 +149,7 @@ Features in different programs call each other with `CallJSON` or `h.Call`.
 | `KERNEL_POLICY_FILE` | The policy file (chapter 10). |
 | `KERNEL_FLAGS_FILE` | Keeps the switches in this JSON file, in place of the database. For one kernel process only. |
 | `DATABASE_URL` | Postgres storage, the outbox and the switches. |
+| `KERNEL_DB_MAX_CONNS` | The largest number of Postgres connections that the kernel opens. The default is 10. If `KERNEL_MAX_IN_FLIGHT` is higher, requests can wait for each other until they time out. Keep the number below `max_connections` of Postgres. It needs `kernel` v1.9.3 or later. |
 | `MARIADB_DSN` | MariaDB or MySQL storage, for example `user:pass@tcp(127.0.0.1:3306)/`. |
 | `SQLITE_DIR` | SQLite storage: one file for each feature in this directory. |
 | `MONGODB_URI` | MongoDB storage, for example `mongodb://host:27017/?replicaSet=rs0`. |
