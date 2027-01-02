@@ -35,9 +35,9 @@ The banner at the top gives the state of the fleet in one line. It counts the it
 
 | Banner | When |
 | --- | --- |
-| **All kernels are healthy** (green) | The **Needs attention** list is empty. |
-| **1 thing needs attention now**, or **N things need attention now** (red) | At least one item is a kernel that is down, a kernel that is not ready, or an alert that fires. |
-| The same text (amber) | All items are kernels that are stale, that drain, or that differ. |
+| **All kernels are healthy** (a plain card with a teal icon) | The **Needs attention** list is empty. |
+| **1 thing needs attention now**, or **N things need attention now** (brown, or amber in the dark theme) | At least one item is a kernel that is down, a kernel that is not ready, or an alert that fires. |
+| The same text (light amber, or brown in the dark theme) | All items are kernels that are stale, that drain, or that differ. |
 | **No kernels are set up** | The dashboard has no kernels. The banner links to [Connect kernels](/dashboard/kernels/). |
 
 The banner has a link that goes to the cause. For a kernel, the link opens the page of the kernel. For an alert, the link opens the Alerts page. For a kernel that differs, the link goes to the table.
@@ -131,7 +131,7 @@ To open the page of a kernel, select its name in the table of the Fleet page. Th
 The header shows these items:
 
 - The name and the status word of the kernel.
-- A red or amber banner with the reason when the kernel is not up.
+- A banner with the reason when the kernel is not up.
 - The version and the config hash, with the mark **differs** when it applies. A line then tells what most kernels run.
 - The address of the kernel, its instance id, its host name and the time it started, in UTC.
 - Links to the data pages for this kernel: **Features**, **Calls**, **Events**, **Storage**, **Security** and **Limits**.
