@@ -61,7 +61,7 @@ These actions get no mark: sign in, sign out, and changes to your own password, 
 
 ![The top of the Metrics page for all kernels and the last hour, with the comparison with 24 hours ago, six tiles and four charts.](/images/dashboard/metrics-compare-yesterday.jpg)
 
-*The Metrics page with the comparison with 24 hours ago. A grey dashed line shows the values of 24 hours ago.*
+*The Metrics page with the comparison with 24 hours ago. A pale dashed line shows the values of 24 hours ago.*
 
 The Metrics page reads only the minutes that the dashboard stores. It has no live range. The address of the page holds all your choices, so you can send a view to another person.
 
@@ -159,7 +159,7 @@ Select a code to show only the operations that have it in the table.
 
 Select **Compare with 24 hours ago**. The page reads the same range 24 hours earlier, for the same kernel and operation. It moves those points by 24 hours, so both lines are at the same time of day.
 
-- Three charts show a thin grey dashed line with the label "yesterday". The line shows p95, the calls or the server errors of 24 hours ago.
+- Three charts show a thin pale dashed line with the label "yesterday". The line shows p95, the calls or the server errors of 24 hours ago.
 - The alerts chart has no comparison.
 - Each tile tells the change in words, with an arrow. A change of less than 5 percent is "about the same". For the error rate, a change must also be 0.1 percentage point or more.
 - If there are no data 24 hours ago, the tiles say so. If the data of 24 hours ago cover only a part of the range, a line tells how much.
