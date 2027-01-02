@@ -128,11 +128,11 @@ The window (20 calls), the minimum number of calls (10) and the failure ratio (0
 
 > **WARNING:** Do not set `OTEL_EXPORTER_OTLP_INSECURE=true` with an `https://` address. The kernel then sends the traces and the headers as plain text. Other persons on the network can read your credentials.
 
-> **WARNING:** OpenTelemetry v1.47.0 writes a malformed header value to the log. The value can contain your credentials. `adapters` v1.4.0, `cmd/kernel` v1.3.0 and the Linux file of `kernel` v1.9.2 use this version. OpenTelemetry v1.48.0 corrects the problem ([GHSA-g3pw-h497-xqr9](https://github.com/advisories/GHSA-g3pw-h497-xqr9)).
+> **WARNING:** OpenTelemetry v1.47.0 writes a malformed header value to the log. The value can contain your credentials. `adapters` v1.4.0, `cmd/kernel` v1.3.0 and the Linux file of `kernel` v1.9.2 use this version. The next release of each one corrects the problem ([GHSA-g3pw-h497-xqr9](https://github.com/advisories/GHSA-g3pw-h497-xqr9)).
 
-- For the ready-made kernel, build the program from a checkout of `main`. See [Install the kernel program](/getting-started/#install-the-kernel-program). A Linux file that is newer than `kernel` v1.9.2 also has the correction.
+- For the ready-made kernel, install `kernel` v1.9.3 or later. See [Install the kernel program](/getting-started/#install-the-kernel-program).
+- For an embedded kernel, run `go get github.com/gopcorn/kernel/adapters@v1.4.1` in your project.
 - If you keep an older program, make sure that the header value is correct.
-- For an embedded kernel, run `go get go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0` in your project.
 - If the log contains a credential, replace the credential.
 
 ### Other options
